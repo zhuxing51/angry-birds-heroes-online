@@ -138,7 +138,8 @@ def main() -> None:
                 assert page.locator("#btn-end-turn").is_visible()
             context.close()
 
-        # Portrait: a gentle tip plus a fullscreen/rotate button; both are hidden once the phone is landscape.
+        # Portrait: the tip / button. When an in-app browser refuses real orientation lock,
+        # the fallback must rotate the battle page in-page and give a way back.
         portrait_ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="zh-CN", is_mobile=True, has_touch=True)
         portrait = portrait_ctx.new_page()
         portrait.on("pageerror", lambda e: errors.append(f"portrait pageerror: {e}"))
@@ -148,15 +149,57 @@ def main() -> None:
         assert "三只鸟同屏" in portrait.locator("#landscape-tip").inner_text()
         assert portrait.locator("#btn-landscape").is_enabled()
         assert portrait.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        portrait.locator("#btn-landscape").click()
-        portrait.wait_for_timeout(500)
-        assert any("横屏" in text for text in portrait.locator(".toast").all_inner_texts())
         portrait.screenshot(path=str(OUT / "portrait-landscape-tip.png"))
+        portrait.locator("#btn-landscape").click()
+        portrait.wait_for_timeout(800)
+        assert any("横屏" in text for text in portrait.locator(".toast").all_inner_texts())
+        forced = portrait.evaluate("document.documentElement.classList.contains('force-landscape')")
+        if forced:
+            assert "matrix(0, 1, -1, 0" in portrait.evaluate("getComputedStyle(document.body).transform")
+            assert portrait.locator("#btn-exit-force-landscape").is_visible()
+            assert not portrait.locator("#landscape-tip").is_visible()
+            forced_metrics = portrait.evaluate(
+                """() => {
+                    const vw = innerWidth;
+                    const logical = (r) => ({ left: r.top, top: vw - r.right, right: r.bottom, bottom: vw - r.left });
+                    const cards = [...document.querySelectorAll('.unit-card')].map(el => logical(el.getBoundingClientRect()));
+                    const buttons = [...document.querySelectorAll('.action-btn')].map(el => logical(el.getBoundingClientRect()));
+                    const box = logical(document.querySelector('.action-panel').getBoundingClientRect());
+                    const screen = logical(document.querySelector('#screen-battle').getBoundingClientRect());
+                    return {
+                        logicalViewport: [innerHeight, vw],
+                        cards, buttons, box, screen,
+                        rows: [...document.querySelectorAll('.unit-row')].map(el => [el.clientWidth, el.scrollWidth])
+                    };
+                }"""
+            )
+            lw, lh = forced_metrics["logicalViewport"]
+            assert (lw, lh) == (844, 390), forced_metrics
+            assert forced_metrics["screen"]["left"] <= 1 and forced_metrics["screen"]["right"] >= 843, forced_metrics["screen"]
+            for r in forced_metrics["cards"] + forced_metrics["buttons"] + [forced_metrics["box"]]:
+                assert r["left"] >= -1 and r["right"] <= lw + 1 and r["top"] >= -1 and r["bottom"] <= lh + 1, forced_metrics
+            assert all(client == scroll for client, scroll in forced_metrics["rows"]), forced_metrics
+            # Touches/clicks still map through the rotated CSS transform; test a real attack and its floating number.
+            portrait.locator('#player-units .unit-card[data-unit-id="u0_0"]').click()
+            portrait.wait_for_timeout(100)
+            assert portrait.evaluate("window.__ABH_DEBUG__.UI.selectedUnitId") == "u0_0"
+            portrait.locator(".action-btn.action-attack").click()
+            portrait.wait_for_selector(".targeting-box")
+            portrait.locator(".unit-card.is-targetable").first.click()
+            portrait.wait_for_function("() => !window.__ABH_DEBUG__.UI.pending")
+            portrait.wait_for_timeout(120)
+            assert portrait.locator(".float-number").count() >= 1
+            assert portrait.locator("#fx-layer .float-number").first.evaluate("e => { const r=e.getBoundingClientRect(); return r.right>0 && r.left<innerWidth && r.bottom>0 && r.top<innerHeight; }")
+            # Exit button restores the portrait page without reloading.
+            portrait.locator("#btn-exit-force-landscape").click()
+            portrait.wait_for_function("() => !document.documentElement.classList.contains('force-landscape')")
+            assert portrait.locator("#landscape-tip").is_visible()
+            assert portrait.evaluate("getComputedStyle(document.body).transform") == "none"
         portrait_ctx.close()
 
         assert not errors, errors[:10]
         print("phone landscape 844x390 / 700x360 / 932x430: all 6 birds fully visible, no row/page horizontal scroll, action + targeting fit")
-        print("home/draft remain scrollable in landscape; portrait tip + rotate button OK; console errors: 0")
+        print("home/draft remain scrollable in landscape; portrait tip + fallback force-rotation + exit + click/FX coordinates OK; console errors: 0")
         browser.close()
 
 
