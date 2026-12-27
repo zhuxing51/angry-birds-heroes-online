@@ -41,6 +41,7 @@
     "触发伤害特效：反击（橙红交叉双刃＋方盾震波）、反伤（冰蓝六边形镜盾＋反向涟漪，雷鸟余威沿用）、追击（黄绿锁定准星＋下坠箭，神射手受击追加与海狗结伙追击共用）各有独立轮廓、图标、徽章、源头光痕与配色伤害数字，不再使用普通攻击的飞行弹道或星级命中，也不会与普通攻击伤害合并显示。",
     "30个职业怒气技专属特效：每个职业释放rage-class时显示该职业配色的大横幅（小鸟立绘、职业名、怒气技名、专属副标题和徽记），并按其技能名与作用播放专属图形：石卫双盾、圣骑士庇佑穹顶、武士盾阵、守卫者压地攻↓、复仇者嘲讽反击、骑士三击与防卫盾；闪电鸟双重迅雷驱散、法师震荡法盾、幻术师镜影残像、雷鸟全体雷盾、报雨鸟双色雨、巫师三角雷链与1/2·1/3·1/6眩晕概率牌；德鲁伊藤蔓、牧师圣盾日轮、女巫血月吸血藤蔓、贵妇皇家光柱+8、诗人五线谱音符、祭司精灵星链；队长战鼓攻↑100%、野人暴雪冰冻、海盗啊！炮弹、狂暴者烈焰巨斧、海狗结伙号令、炮手重炮反击齿轮；躲藏者诡计烟幕、骗子欢呼彩带、宝藏猎手转移宝珠、密探烟雾飞镖、无赖蛋糕陷阱、神射手双翼伏击准星。",
     "跨设备联机：首页「联机对战」创建随机12位房间码并复制邀请链接，朋友点开后自动以挑战者身份加入同一个页面；双方各自选三鸟阵容，由房主建立唯一权威战局，挑战者的攻击/技能/蓄力/怒气/结束回合都以意图发送，由房主用同一引擎校验结算，随后把完整状态和事件广播回来（两端同步生命、状态、骰子、日志、特效与结算）。传输使用浏览器直连多个公共 MQTT WSS 中继并去重，无需自建服务器，网页本体托管在 GitHub Pages；房间消息不是私密内容。手机挑战者视角把自身队伍显示在底部、对手在顶部，按座位处理我方/对手和结算输赢。断线自动重连，邀请链接刷新后自动重新加入并请求房主快照；房主关闭页面则房间消失，不提供跨天存档或观战。离线单文件无法生成可分享的在线邀请链接。",
+    "手机横屏紧凑牌桌：横屏且高≤650、宽≤1100的触屏手机进入对战会隐藏页头与战报侧栏，采用左牌桌右行动的整屏双栏；上下两行三鸟强制三列网格、不横向滚动，六只鸟、HUD、骰子、结束回合与行动按钮同屏。竖屏对战顶部出现「横屏全屏」提示条，点击会尝试 requestFullscreen + screen.orientation.lock('landscape')，不支持时提示手动旋转；首页与选秀在横屏下仍可正常上下滚动。",
     "海狗结伙：结伙是绿色增益状态，记录施加它的炸弹黑（海狗）。携带者每次完成攻击后，由炸弹黑追击该次攻击的主目标一次普通攻击；不要求目标颜色，不追击副目标，一次攻击只触发一次，追击不会递归触发结伙；来源倒下或不在场时不触发。",
     "「命中↓x」与「闪避↑x」按命中判定处理：每次攻击前掷 d6，若点数 ≤（攻击者命中↓＋目标闪避↑）×6（四舍五入，合计上限 90%），整次攻击被闪避，不造成伤害，也不触发受击类效果；多目标攻击的每个目标分别判定一次命中。",
     "部分长描述按最贴近字面的方式实现：密探「欢乐」是 3 回合共鸣，每回合按敌方全体鸟已损生命总和的 1/6 换算骰子公式后掷骰判定回复，不向上取整、不保底、不计旗帜；祭司「天使的触摸」使目标每次受击时让攻击者回复 1 点；神射手「伏击」的保护与半伤反击只对神射手的被攻击生效。",
@@ -175,7 +176,23 @@
 
   function setScreen(name) {
     UI.screen = name;
+    document.body.dataset.screen = name;
     $$(".screen").forEach((section) => section.classList.toggle("is-active", section.id === `screen-${name}`));
+  }
+
+  async function enterLandscapeMode() {
+    const rootElement = document.documentElement;
+    try {
+      if (rootElement.requestFullscreen && !document.fullscreenElement) await rootElement.requestFullscreen();
+    } catch (error) { /* fullscreen may be blocked in an in-app browser */ }
+    try {
+      if (window.screen && screen.orientation && typeof screen.orientation.lock === "function") {
+        await screen.orientation.lock("landscape");
+        toast("已切换到横屏全屏，三只鸟会同时显示。");
+        return;
+      }
+    } catch (error) { /* iOS / in-app browsers: guide the user to rotate manually */ }
+    toast("请把手机横过来：横屏后会自动切换为紧凑牌桌。");
   }
 
   function anyModalOpen() {
@@ -3063,6 +3080,8 @@
     $("#btn-start-ai").addEventListener("click", () => startMode("ai"));
     $("#btn-start-hotseat").addEventListener("click", () => startMode("hotseat"));
     $("#btn-start-online").addEventListener("click", openOnlineModal);
+    const landscapeButton = $("#btn-landscape");
+    if (landscapeButton) landscapeButton.addEventListener("click", enterLandscapeMode);
     $("#btn-draft-back").addEventListener("click", () => goHome());
     $("#btn-draft-confirm").addEventListener("click", confirmDraft);
     $("#btn-end-turn").addEventListener("click", manualEndTurn);

@@ -65,6 +65,10 @@ KEEP_PREVIEWS = {
     "online-host.png",
     "online-guest-mobile.png",
     "online-result-host.png",
+    "online-guest-landscape.png",
+    "landscape-battle.png",
+    "landscape-targeting.png",
+    "portrait-landscape-tip.png",
 }
 
 

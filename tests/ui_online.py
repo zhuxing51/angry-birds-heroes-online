@@ -117,6 +117,33 @@ def main() -> None:
         assert "我方" in guest.locator("#hud-player").inner_text()
         assert "对手" in guest.locator("#hud-enemy").inner_text()
         guest.screenshot(path=str(OUT / "online-guest-mobile.png"))
+        # Rotate the challenge phone: compact landscape shows all six birds and keeps the guest's bottom perspective.
+        guest.set_viewport_size({"width": 844, "height": 390})
+        guest.wait_for_timeout(280)
+        landscape = guest.evaluate(
+            """() => {
+                const cards = [...document.querySelectorAll('.unit-card')].map(el => el.getBoundingClientRect());
+                return {
+                    cards: cards.length,
+                    scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+                    viewport: [innerWidth, innerHeight],
+                    rows: [...document.querySelectorAll('.unit-row')].map(el => [el.clientWidth, el.scrollWidth]),
+                    inside: cards.every(r => r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1),
+                    bottomOwn: document.querySelector('#player-units .unit-card').dataset.unitId,
+                    side: [document.querySelector('.battle-side').clientHeight, document.querySelector('.battle-side').scrollHeight],
+                    actionBottom: document.querySelector('.action-panel').getBoundingClientRect().bottom,
+                    tip: getComputedStyle(document.querySelector('#landscape-tip')).display
+                };
+            }"""
+        )
+        assert landscape["cards"] == 6 and landscape["inside"], landscape
+        assert landscape["scroll"][0] <= landscape["viewport"][0] and landscape["scroll"][1] <= landscape["viewport"][1] + 1, landscape
+        assert all(client == scroll for client, scroll in landscape["rows"]), landscape
+        assert landscape["bottomOwn"] == "u1_0" and landscape["actionBottom"] <= 390, landscape
+        assert landscape["side"][1] <= landscape["side"][0] + 1 and landscape["tip"] == "none", landscape
+        guest.screenshot(path=str(OUT / "online-guest-landscape.png"))
+        guest.set_viewport_size({"width": 390, "height": 844})
+        guest.wait_for_timeout(250)
 
         # Host makes a real attack; the complete authoritative engine state arrives on the guest.
         basic_attack(host, "u0_0", '#enemy-units .unit-card[data-unit-id="u1_0"]')
