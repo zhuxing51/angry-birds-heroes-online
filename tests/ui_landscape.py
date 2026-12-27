@@ -106,6 +106,22 @@ def main() -> None:
             page.on("console", lambda msg, label=label: errors.append(f"{label} console.{msg.type}: {msg.text}") if msg.type == "error" else None)
             page.goto(URL, wait_until="networkidle")
             start_hotseat(page)
+            if label == "landscape-battle":
+                # The two chili choices (character ultimate + class rage) must both be visible side by side.
+                page.evaluate("window.__ABH_DEBUG__.UI.state.rage[0] = 30; window.__ABH_DEBUG__.renderBattle();")
+                page.locator(".action-btn.action-ult").click()
+                page.wait_for_selector(".ult-option.class-rage")
+                options = page.evaluate(
+                    """() => [...document.querySelectorAll('.ult-option')].map(el => {
+                        const r = el.getBoundingClientRect();
+                        return {text: el.innerText, left:r.left, top:r.top, right:r.right, bottom:r.bottom};
+                    })"""
+                )
+                assert len(options) == 2 and all(o["left"] >= -1 and o["right"] <= width + 1 and o["top"] >= -1 and o["bottom"] <= height + 1 for o in options), options
+                assert "角色大招" in options[0]["text"] and "职业怒气技" in options[1]["text"], options
+                page.screenshot(path=str(OUT / "landscape-ultimate-choice.png"))
+                page.keyboard.press("Escape")
+                page.wait_for_function("() => document.querySelector('#ult-modal').hidden")
             m = assert_full_landscape(page, label)
             assert m["sideScroll"][1] <= m["sideScroll"][0] + 1, (label, m["sideScroll"])
             if label == "landscape-battle":
@@ -184,6 +200,19 @@ def main() -> None:
             portrait.locator('#player-units .unit-card[data-unit-id="u0_0"]').click()
             portrait.wait_for_timeout(100)
             assert portrait.evaluate("window.__ABH_DEBUG__.UI.selectedUnitId") == "u0_0"
+            # The same two-choice modal is aligned after rotation: both options must be visible within 844×390 logical space.
+            portrait.evaluate("window.__ABH_DEBUG__.UI.state.rage[0] = 30; window.__ABH_DEBUG__.renderBattle();")
+            portrait.locator(".action-btn.action-ult").click()
+            portrait.wait_for_selector(".ult-option.class-rage")
+            forced_options = portrait.evaluate(
+                """() => { const vw = innerWidth; const logical = (r) => ({left:r.top, top:vw-r.right, right:r.bottom, bottom:vw-r.left});
+                    return [...document.querySelectorAll('.ult-option')].map(el => ({text:el.innerText, ...logical(el.getBoundingClientRect())})); }"""
+            )
+            assert len(forced_options) == 2 and all(o["left"] >= -1 and o["right"] <= 844 and o["top"] >= -1 and o["bottom"] <= 390 for o in forced_options), forced_options
+            assert "角色大招" in forced_options[0]["text"] and "职业怒气技" in forced_options[1]["text"], forced_options
+            portrait.keyboard.press("Escape")
+            portrait.wait_for_function("() => document.querySelector('#ult-modal').hidden")
+            portrait.evaluate("window.__ABH_DEBUG__.UI.state.rage[0] = 0; window.__ABH_DEBUG__.renderBattle();")
             portrait.locator(".action-btn.action-attack").click()
             portrait.wait_for_selector(".targeting-box")
             portrait.locator(".unit-card.is-targetable").first.click()

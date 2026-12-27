@@ -6900,6 +6900,38 @@ html.force-landscape .modal-panel { max-height: calc(100% - 4px) !important; wid
 html.force-landscape .force-landscape-exit { display: inline-flex; align-items: center; gap: 4px; position: fixed; z-index: 620; right: 8px; bottom: 26px; padding: 4px 8px; color: #fff3c5; font-size: 10px; font-weight: 800; line-height: 1.3; background: rgba(13,31,27,0.94); border: 1px solid rgba(246,214,110,0.55); border-radius: 999px; cursor: pointer; }
 html.force-landscape .force-landscape-exit:hover { background: #243e31; }
 
+/* 横屏辣椒技：角色大招与职业怒气技两个选项并排，必须同时可见可点 */
+@media (orientation: landscape) and (max-width: 1100px) and (max-height: 650px) {
+  .ult-panel { display: flex; flex-direction: column; width: min(760px, calc(100vw - 16px)); max-height: calc(100dvh - 10px); min-height: 0; padding: 0; overflow: hidden; border-radius: 16px; }
+  .ult-top { flex: 0 0 auto; padding: 8px 14px 6px; }
+  .ult-top .eyebrow { font-size: 9px; line-height: 1.25; }
+  .ult-top h2 { margin: 1px 0 2px; font-size: 23px; line-height: 1.05; }
+  .ult-top p { max-width: none; padding-right: 26px; font-size: 9.5px; line-height: 1.35; }
+  .ult-options { flex: 1 1 auto; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 7px 10px 9px; overflow-y: auto; }
+  .ult-option { min-height: 0; padding: 7px 9px 6px; border-width: 1.5px; border-radius: 11px; box-shadow: 0 2px 0 #090b0b; }
+  .ult-option:hover { transform: none; box-shadow: 0 2px 0 #090b0b; }
+  .ult-option .ult-tag { gap: 3px; padding: 1px 5px; font-size: 8px; }
+  .ult-option h3 { margin: 4px 0 2px; font-size: 18px; }
+  .ult-option p { font-size: 9.5px; line-height: 1.34; }
+  .ult-option .ult-pick { padding-top: 4px; font-size: 9px; }
+  .ult-panel .modal-close { top: 5px; right: 5px; width: 26px; min-height: 26px; }
+  .ult-panel .modal-close svg { width: 14px; height: 14px; }
+}
+html.force-landscape .ult-panel { display: flex; flex-direction: column; width: min(760px, 100%) !important; max-height: calc(100% - 4px) !important; min-height: 0; padding: 0; overflow: hidden; border-radius: 16px; }
+html.force-landscape .ult-top { flex: 0 0 auto; padding: 8px 14px 6px; }
+html.force-landscape .ult-top .eyebrow { font-size: 9px; line-height: 1.25; }
+html.force-landscape .ult-top h2 { margin: 1px 0 2px; font-size: 23px; line-height: 1.05; }
+html.force-landscape .ult-top p { max-width: none; padding-right: 26px; font-size: 9.5px; line-height: 1.35; }
+html.force-landscape .ult-options { flex: 1 1 auto; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 7px 10px 9px; overflow-y: auto; }
+html.force-landscape .ult-option { min-height: 0; padding: 7px 9px 6px; border-width: 1.5px; border-radius: 11px; box-shadow: 0 2px 0 #090b0b; }
+html.force-landscape .ult-option:hover { transform: none; box-shadow: 0 2px 0 #090b0b; }
+html.force-landscape .ult-option .ult-tag { gap: 3px; padding: 1px 5px; font-size: 8px; }
+html.force-landscape .ult-option h3 { margin: 4px 0 2px; font-size: 18px; }
+html.force-landscape .ult-option p { font-size: 9.5px; line-height: 1.34; }
+html.force-landscape .ult-option .ult-pick { padding-top: 4px; font-size: 9px; }
+html.force-landscape .ult-panel .modal-close { top: 5px; right: 5px; width: 26px; min-height: 26px; }
+html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
+
 </style>
 </head>
 <body>
@@ -8607,7 +8639,7 @@ html.force-landscape .force-landscape-exit:hover { background: #243e31; }
       "跨设备联机对战：首页「联机对战」可创建房间，把链接发给朋友后对方用手机或电脑点开即自动加入；双方各自从随机发出的职业选项中选三只鸟，提交后由房主开始同一局对战。网页是 GitHub Pages 上的纯静态站点，不需要玩家开服务器；实时消息经公共 MQTT WSS 中继（多个公共中继并发连接），房主保存权威战局、掷骰与随机数，挑战者的操作以意图发给房主结算后广播完整状态。挑战者手机端自动把自己的三只鸟显示在下方、对手在上方；每次行动、结束回合和结算都会同步，断线或刷新后自动重连并请求最新快照。联机房间不持久保存：房主关闭页面或双方离开后房间失效；公共中继是公开的传话通道，不是私密聊天室，请只把邀请链接分享给对手。离线单文件不能生成可分享的在线邀请链接。",
       "神射手齐射·蓄力：先选一个敌方主目标附加追击标记0/4(2)，再把3次各1×1/0的齐射自由分配给敌方小鸟或旗帜；同一目标可分配1–3次（2+1、3+0，甚至3次全打同一目标），目标不足3个时仍打满3次。每次齐射独立结算，目标每被命中一次就单独触发一次追击标记的0/4受击追加；不再是只能选3个不同目标、每个目标各1次。",
       "海狗结伙：结伙是增益（绿色状态，可被驱散增益移除）。选择一个友方；其2回合内每次完成攻击后，由施加结伙的炸弹黑（海狗）追击该次攻击的主目标一次普通攻击（不追其余副目标，不要求目标颜色，每次攻击只触发一次，追击不会递归触发结伙）。来源倒下或不在场时不触发。",
-      "手机横屏紧凑牌桌：宽≤1100、高≤650 的横屏手机会铺满一整屏双栏布局，隐藏站点头部与战报侧栏，把双方HUD、三鸟×2行、行动面板压进同一屏；两张三鸟行改为固定三列网格（不再左右滑动），所有6只鸟、结束回合、骰子与四个行动按钮均同屏可见，选目标时目标卡与提示也保持在屏内。竖屏手机会出现「横屏全屏」提示条，点击会先请求全屏并尝试锁定横屏；若手机或应用内浏览器不支持方向锁/不跟随物理旋转，则自动进入网页内强制横屏兜底（把对战页顺时针旋转90°并铺满竖屏物理视口，逻辑上仍为横屏双栏；右下角「退出网页横屏」可还原）。首页、选秀与弹层仍可正常滚动。",
+      "手机横屏紧凑牌桌：宽≤1100、高≤650 的横屏手机会铺满一整屏双栏布局，隐藏站点头部与战报侧栏，把双方HUD、三鸟×2行、行动面板压进同一屏；两张三鸟行改为固定三列网格（不再左右滑动），所有6只鸟、结束回合、骰子与四个行动按钮均同屏可见，选目标时目标卡与提示也保持在屏内。竖屏手机会出现「横屏全屏」提示条，点击会先请求全屏并尝试锁定横屏；若手机或应用内浏览器不支持方向锁/不跟随物理旋转，则自动进入网页内强制横屏兜底（把对战页顺时针旋转90°并铺满竖屏物理视口，逻辑上仍为横屏双栏；右下角「退出网页横屏」可还原）。横屏点满怒气的「辣椒技」时，角色大招与职业怒气技两个选项并排紧凑显示，均同屏可见可点，不再被截在下面。首页、选秀与弹层仍可正常滚动。",
       "每只鸟阵亡后暂时退场，休整 2 个己方回合，于之后的己方回合满血归来；旗帜归零则立刻结束游戏。",
       "每只鸟造成或受到 1 点伤害，对应队伍各获得 1 点怒气（上限 30）；攻击旗帜或旗帜受到伤害不增加任何一方的怒气。怒气达到 30 可消耗整管怒气使用一次“辣椒”终极技；己方一只鸟阵亡时，怒气减少其生命上限。",
       "双方轮流行动。通常一回合每只存活且未受控的鸟各有一次行动机会；先手玩家的第一回合只能行动 1 只鸟。",
@@ -12739,7 +12771,7 @@ safe-buffer/index.js:
     "触发伤害特效：反击（橙红交叉双刃＋方盾震波）、反伤（冰蓝六边形镜盾＋反向涟漪，雷鸟余威沿用）、追击（黄绿锁定准星＋下坠箭，神射手受击追加与海狗结伙追击共用）各有独立轮廓、图标、徽章、源头光痕与配色伤害数字，不再使用普通攻击的飞行弹道或星级命中，也不会与普通攻击伤害合并显示。",
     "30个职业怒气技专属特效：每个职业释放rage-class时显示该职业配色的大横幅（小鸟立绘、职业名、怒气技名、专属副标题和徽记），并按其技能名与作用播放专属图形：石卫双盾、圣骑士庇佑穹顶、武士盾阵、守卫者压地攻↓、复仇者嘲讽反击、骑士三击与防卫盾；闪电鸟双重迅雷驱散、法师震荡法盾、幻术师镜影残像、雷鸟全体雷盾、报雨鸟双色雨、巫师三角雷链与1/2·1/3·1/6眩晕概率牌；德鲁伊藤蔓、牧师圣盾日轮、女巫血月吸血藤蔓、贵妇皇家光柱+8、诗人五线谱音符、祭司精灵星链；队长战鼓攻↑100%、野人暴雪冰冻、海盗啊！炮弹、狂暴者烈焰巨斧、海狗结伙号令、炮手重炮反击齿轮；躲藏者诡计烟幕、骗子欢呼彩带、宝藏猎手转移宝珠、密探烟雾飞镖、无赖蛋糕陷阱、神射手双翼伏击准星。",
     "跨设备联机：首页「联机对战」创建随机12位房间码并复制邀请链接，朋友点开后自动以挑战者身份加入同一个页面；双方各自选三鸟阵容，由房主建立唯一权威战局，挑战者的攻击/技能/蓄力/怒气/结束回合都以意图发送，由房主用同一引擎校验结算，随后把完整状态和事件广播回来（两端同步生命、状态、骰子、日志、特效与结算）。传输使用浏览器直连多个公共 MQTT WSS 中继并去重，无需自建服务器，网页本体托管在 GitHub Pages；房间消息不是私密内容。手机挑战者视角把自身队伍显示在底部、对手在顶部，按座位处理我方/对手和结算输赢。断线自动重连，邀请链接刷新后自动重新加入并请求房主快照；房主关闭页面则房间消失，不提供跨天存档或观战。离线单文件无法生成可分享的在线邀请链接。",
-    "手机横屏紧凑牌桌：横屏且高≤650、宽≤1100的触屏手机进入对战会隐藏页头与战报侧栏，采用左牌桌右行动的整屏双栏；上下两行三鸟强制三列网格、不横向滚动，六只鸟、HUD、骰子、结束回合与行动按钮同屏。竖屏对战顶部出现「横屏全屏」提示条，点击会先尝试 requestFullscreen + screen.orientation.lock('landscape')；若应用内浏览器拒绝方向锁或不跟随物理旋转，就添加 html.force-landscape 把 body 顺时针旋转90°、宽高换成物理视口的高/宽，作为网页内强制横屏兜底（右下角「退出网页横屏」可还原）。getUiRect 会把旋转后的物理坐标转回逻辑横屏坐标，点选、伤害飘字、连线与特效坐标仍对齐；首页与选秀在横屏下仍可正常上下滚动。",
+    "手机横屏紧凑牌桌：横屏且高≤650、宽≤1100的触屏手机进入对战会隐藏页头与战报侧栏，采用左牌桌右行动的整屏双栏；上下两行三鸟强制三列网格、不横向滚动，六只鸟、HUD、骰子、结束回合与行动按钮同屏。竖屏对战顶部出现「横屏全屏」提示条，点击会先尝试 requestFullscreen + screen.orientation.lock('landscape')；若应用内浏览器拒绝方向锁或不跟随物理旋转，就添加 html.force-landscape 把 body 顺时针旋转90°、宽高换成物理视口的高/宽，作为网页内强制横屏兜底（右下角「退出网页横屏」可还原）。getUiRect 会把旋转后的物理坐标转回逻辑横屏坐标，点选、伤害飘字、连线与特效坐标仍对齐；横屏的辣椒技弹层把角色大招与职业怒气技两个选项并排缩小，两个都完整位于390高逻辑视口内可直接点击。首页与选秀在横屏下仍可正常上下滚动。",
     "海狗结伙：结伙是绿色增益状态，记录施加它的炸弹黑（海狗）。携带者每次完成攻击后，由炸弹黑追击该次攻击的主目标一次普通攻击；不要求目标颜色，不追击副目标，一次攻击只触发一次，追击不会递归触发结伙；来源倒下或不在场时不触发。",
     "「命中↓x」与「闪避↑x」按命中判定处理：每次攻击前掷 d6，若点数 ≤（攻击者命中↓＋目标闪避↑）×6（四舍五入，合计上限 90%），整次攻击被闪避，不造成伤害，也不触发受击类效果；多目标攻击的每个目标分别判定一次命中。",
     "部分长描述按最贴近字面的方式实现：密探「欢乐」是 3 回合共鸣，每回合按敌方全体鸟已损生命总和的 1/6 换算骰子公式后掷骰判定回复，不向上取整、不保底、不计旗帜；祭司「天使的触摸」使目标每次受击时让攻击者回复 1 点；神射手「伏击」的保护与半伤反击只对神射手的被攻击生效。",

@@ -68,6 +68,7 @@ KEEP_PREVIEWS = {
     "online-guest-landscape.png",
     "landscape-battle.png",
     "landscape-targeting.png",
+    "landscape-ultimate-choice.png",
     "portrait-landscape-tip.png",
 }
 
