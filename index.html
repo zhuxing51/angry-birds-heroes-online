@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e261d">
+  <meta name="description" content="把《愤怒的小鸟英雄传》手搓桌游搬进浏览器：5 只小鸟、30 个职业、掷骰战斗、蓄力与 30 怒气辣椒大招。">
+  <title>怒鸟英雄传 · 桌游网页版</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="site-header" id="site-header">
+    <button class="brand" type="button" data-go-home aria-label="返回首页">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="brand-copy"><small>ANGRY BIRDS HEROES</small><strong>怒鸟英雄传</strong></span>
+    </button>
+    <nav class="top-nav" aria-label="主导航">
+      <button class="nav-btn" type="button" data-open-rules><span data-icon="book"></span><span>规则速查</span></button>
+      <button class="nav-btn" type="button" data-open-codex><span data-icon="cards"></span><span>卡牌图鉴</span></button>
+      <button class="icon-btn" type="button" id="btn-sound" aria-label="开关音效" title="开关音效"><span data-icon="sound"></span></button>
+    </nav>
+  </header>
+
+  <main id="app">
+    <!-- ───────────── 首页 ───────────── -->
+    <section id="screen-home" class="screen home-screen is-active" aria-label="游戏首页">
+      <div class="home-hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span>手搓桌游 · 网页重现</div>
+          <h1 class="hero-title">
+            <span class="title-line title-line-red">怒鸟</span>
+            <span class="title-line title-line-ink">英雄传</span>
+            <span class="title-sticker">TABLETOP EDITION</span>
+          </h1>
+          <p class="hero-lead">
+            三只鸟，一面旗，一桌骰子。<br>
+            选职业、攒怒气、放辣椒，把对手的旗帜轰到 <strong>0</strong>。
+          </p>
+          <div class="hero-cta">
+            <button class="btn btn-primary btn-xl" type="button" id="btn-start-ai">
+              <span data-icon="robot"></span><span>单人挑战电脑</span><span class="btn-arrow">→</span>
+            </button>
+            <button class="btn btn-paper btn-xl" type="button" id="btn-start-hotseat">
+              <span data-icon="users"></span><span>双人同屏</span>
+            </button>
+            <button class="btn btn-yellow btn-xl" type="button" id="btn-start-online">
+              <span data-icon="link"></span><span>联机对战</span>
+            </button>
+          </div>
+          <div class="hero-mini-actions">
+            <button class="text-link" type="button" data-open-rules>先看 30 秒规则 <span>↗</span></button>
+            <span class="dot-sep">·</span>
+            <button class="text-link" type="button" data-open-codex>翻翻 30 张职业牌 <span>↗</span></button>
+          </div>
+          <div class="hero-facts" aria-label="游戏特点">
+            <div><strong>5</strong><span>只小鸟</span></div>
+            <div><strong>30</strong><span>个职业</span></div>
+            <div><strong>3v3</strong><span>鸟队对决</span></div>
+            <div><strong>60</strong><span>点旗帜生命</span></div>
+          </div>
+        </div>
+        <div class="hero-visual" id="hero-visual" aria-hidden="true"></div>
+      </div>
+
+      <div class="home-ribbon" aria-hidden="true">
+        <div class="ribbon-track">
+          <span>掷骰定伤害</span><span>✦</span><span>选秀组三鸟</span><span>✦</span><span>蓄力憋大招</span><span>✦</span><span>30 怒气放辣椒</span><span>✦</span><span>阵亡休整两回合</span><span>✦</span>
+          <span>掷骰定伤害</span><span>✦</span><span>选秀组三鸟</span><span>✦</span><span>蓄力憋大招</span><span>✦</span><span>30 怒气放辣椒</span><span>✦</span><span>阵亡休整两回合</span><span>✦</span>
+        </div>
+      </div>
+
+      <div class="home-lower">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">三步开打</span>
+            <h2>没有手牌，只有骰子和胆子</h2>
+          </div>
+          <p>把视频里的基础规则和扩展玩法压缩成一场 10–15 分钟的网页对局。</p>
+        </div>
+        <div class="how-grid">
+          <article class="how-card how-card-red">
+            <span class="how-num">01</span>
+            <div class="how-icon" data-icon="bird"></div>
+            <h3>抽两张职业，选三只鸟</h3>
+            <p>每只鸟开局随机发 2 个职业，选定 1 个加入队伍。红、黄、白、黑、蓝，五种脾性，30 种打法。</p>
+          </article>
+          <article class="how-card how-card-yellow">
+            <span class="how-num">02</span>
+            <div class="how-icon" data-icon="dice"></div>
+            <h3>每只鸟一回合动一次</h3>
+            <p>“3×1/2”就掷 3 颗骰子：每颗点数≤2 的那一段伤害＋1。普攻打敌人或旗帜，技能帮自己人。</p>
+          </article>
+          <article class="how-card how-card-green">
+            <span class="how-num">03</span>
+            <div class="how-icon" data-icon="flame"></div>
+            <h3>挨打也攒怒气，辣椒就是大招</h3>
+            <p>造成与受到伤害都得等量怒气；攒满 30 点，选角色大招或职业怒气技。先手首回合只能动一只鸟。</p>
+          </article>
+        </div>
+      </div>
+
+      <footer class="home-footer">
+        <div>
+          <strong>规则与手写卡面来源</strong>
+          <p>赊来一岁欢《愤怒的小鸟英雄传自制桌游》两期视频及用户提供的 7 张卡牌照片。本页为非商业同人改编，鸟与旗帜插画为本页原创 SVG。</p>
+        </div>
+        <div class="source-links">
+          <a href="https://www.bilibili.com/video/BV1iiCtzeEJu" target="_blank" rel="noreferrer">基础规则视频 ↗</a>
+          <a href="https://www.bilibili.com/video/BV1DaU8zkEoK" target="_blank" rel="noreferrer">扩展玩法视频 ↗</a>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ───────────── 选秀 ───────────── -->
+    <section id="screen-draft" class="screen draft-screen" aria-label="出战阵容选择">
+      <div class="draft-wrap">
+        <div class="draft-head">
+          <div>
+            <span class="eyebrow" id="draft-eyebrow">整备阶段 · 玩家一</span>
+            <h2 id="draft-title">每只鸟抽到两个职业，<br>选出你的三鸟小队。</h2>
+          </div>
+          <div class="draft-rules">
+            <span data-icon="info"></span>
+            <p>点职业牌即选中该鸟；再点另一张可切换职业。恰好选 <strong>3 只</strong> 才能出发。先手玩家的第一回合只能行动 1 只鸟。</p>
+          </div>
+        </div>
+        <div id="online-panel" class="online-panel" hidden></div>
+        <div id="draft-grid" class="draft-grid"></div>
+        <div class="draft-footer">
+          <div class="draft-count" id="draft-count">已选 <strong>0</strong> / 3</div>
+          <div class="draft-footer-actions">
+            <button class="btn btn-ghost" type="button" id="btn-draft-back">返回首页</button>
+            <button class="btn btn-primary btn-lg" type="button" id="btn-draft-confirm" disabled>就是这三只 <span>→</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── 对战 ───────────── -->
+    <section id="screen-battle" class="screen battle-screen" aria-label="对战桌面">
+      <div class="battle-layout">
+        <div class="battle-main">
+          <div id="hud-enemy" class="team-hud enemy-hud"></div>
+          <div id="enemy-units" class="unit-row enemy-units" aria-label="对手小鸟"></div>
+          <div class="arena-strip" id="arena-strip">
+            <div class="turn-meta">
+              <span class="round-kicker" id="turn-round">第 1 轮</span>
+              <p id="turn-hint">选择一只亮起的鸟开始行动</p>
+            </div>
+            <div class="dice-stage" id="dice-stage" aria-live="polite"></div>
+            <button class="btn btn-yellow btn-endturn" id="btn-end-turn" type="button">结束回合 <span data-icon="arrow-right"></span></button>
+          </div>
+          <div id="player-units" class="unit-row player-units" aria-label="我方小鸟"></div>
+          <div id="hud-player" class="team-hud player-hud"></div>
+          <div id="link-overlay" class="link-overlay" aria-hidden="true"></div>
+        </div>
+        <aside class="battle-side" aria-label="行动与战报">
+          <div id="action-panel" class="action-panel"></div>
+          <div class="log-panel">
+            <div class="log-head"><h3>桌边战报</h3><span id="log-count">0 条</span></div>
+            <div id="battle-log" class="battle-log" role="log" aria-live="polite"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- ───────────── 通用弹层 ───────────── -->
+  <div id="modal-root" class="modal-root" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-panel" id="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close icon-btn" type="button" data-close-modal aria-label="关闭"><span data-icon="close"></span></button>
+      <div id="modal-content"></div>
+    </section>
+  </div>
+
+  <div id="ult-modal" class="modal-root modal-root-top" hidden>
+    <div class="modal-backdrop" data-close-ult></div>
+    <section class="modal-panel ult-panel" role="dialog" aria-modal="true" aria-labelledby="ult-title">
+      <button class="modal-close icon-btn" type="button" data-close-ult aria-label="关闭"><span data-icon="close"></span></button>
+      <div id="ult-content"></div>
+    </section>
+  </div>
+
+  <div id="allocation-modal" class="modal-root modal-root-top" hidden>
+    <div class="modal-backdrop" data-close-allocation></div>
+    <section class="modal-panel allocation-panel" role="dialog" aria-modal="true" aria-labelledby="allocation-title">
+      <button class="modal-close icon-btn" type="button" data-close-allocation aria-label="关闭"><span data-icon="close"></span></button>
+      <div id="allocation-content"></div>
+    </section>
+  </div>
+
+  <div id="pass-modal" class="modal-root modal-root-top" hidden>
+    <div class="modal-backdrop"></div>
+    <section class="modal-panel pass-panel" role="dialog" aria-modal="true" aria-labelledby="pass-title">
+      <div id="pass-content"></div>
+    </section>
+  </div>
+
+  <div id="result-modal" class="modal-root modal-root-top" hidden>
+    <div class="modal-backdrop"></div>
+    <section class="modal-panel result-panel" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div id="result-content"></div>
+    </section>
+  </div>
+
+  <div id="online-status" class="online-status" hidden></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+  <noscript>
+    <div style="padding:24px;font-family:sans-serif">这个游戏需要启用 JavaScript。请允许 JavaScript 后重新打开页面。</div>
+  </noscript>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/class-rage-fx.js"></script>
+  <script src="js/mqtt.min.js"></script>
+  <script src="js/online.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
