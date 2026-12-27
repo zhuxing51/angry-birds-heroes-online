@@ -380,6 +380,15 @@
     }
   }
 
+  function clearGuestReliability(o) {
+    if (!o) return;
+    if (o.intentTimer) clearInterval(o.intentTimer);
+    if (o.teamTimer) clearInterval(o.teamTimer);
+    o.intentTimer = null;
+    o.teamTimer = null;
+    o.pendingIntent = null;
+  }
+
   function startGuestPing() {
     const o = UI.online;
     if (!o || o.role !== "guest") return;
@@ -394,6 +403,10 @@
   }
 
   function cleanupOnline(notify) {
+    if (UI.online) {
+      if (UI.online.ackTimer) clearTimeout(UI.online.ackTimer);
+      clearGuestReliability(UI.online);
+    }
     stopGuestPing();
     if (UI.online && window.HeroesOnline) {
       try { window.HeroesOnline.leave({ notify: !!notify }); } catch (error) { /* ignore */ }
@@ -467,7 +480,11 @@
       rev: 0,
       draftRev: 1,
       stateToken: "",
-      pingTimer: null
+      pingTimer: null,
+      ackTimer: null,
+      ackAttempts: 0,
+      lastStatePacket: null,
+      lastGuestOpId: null
     };
     UI.draft = makeOnlineDraft(UI.online.hostOptions, 0);
     closeEverythingModal();
@@ -529,7 +546,11 @@
       rev: 0,
       draftRev: 0,
       stateToken: "",
-      pingTimer: null
+      pingTimer: null,
+      pendingIntent: null,
+      intentTimer: null,
+      teamTimer: null,
+      opSeq: 0
     };
     closeEverythingModal();
     setScreen("draft");
@@ -580,7 +601,7 @@
     const o = UI.online;
     if (!o || o.role !== "host" || !UI.state || !window.HeroesOnline) return false;
     o.rev = (o.rev || 0) + 1;
-    return window.HeroesOnline.send({
+    const packet = {
       type: "state",
       token: o.stateToken,
       rev: o.rev,
@@ -588,7 +609,44 @@
       state: UI.state,
       events: events || [],
       to: target || undefined
-    });
+    };
+    o.lastStatePacket = packet;
+    o.ackAttempts = 0;
+    if (o.ackTimer) clearTimeout(o.ackTimer);
+    o.ackTimer = null;
+    const sent = window.HeroesOnline.send(packet);
+    scheduleStateAckRetry(o, packet);
+    return sent;
+  }
+
+  function scheduleStateAckRetry(o, packet) {
+    if (o.ackTimer) clearTimeout(o.ackTimer);
+    o.ackTimer = setTimeout(() => {
+      o.ackTimer = null;
+      if (UI.online !== o || o.role !== "host" || !o.lastStatePacket) return;
+      if (o.lastStatePacket.token !== packet.token || o.lastStatePacket.rev !== packet.rev) return;
+      if ((o.ackAttempts || 0) >= 10) return;
+      o.ackAttempts = (o.ackAttempts || 0) + 1;
+      window.HeroesOnline.send(packet);
+      scheduleStateAckRetry(o, packet);
+    }, 2000);
+  }
+
+  function sendGuestIntent(intent) {
+    const o = UI.online;
+    if (!o || o.role !== "guest") return false;
+    if (onlineTransport().status !== "online" || !window.HeroesOnline) return false;
+    o.opSeq = (o.opSeq || 0) + 1;
+    const opId = `${o.room}-${window.HeroesOnline.snapshot().selfId}-${o.opSeq}`;
+    const pending = { type: "intent", opId, intent };
+    if (!window.HeroesOnline.send(pending)) return false;
+    o.pendingIntent = pending;
+    if (o.intentTimer) clearInterval(o.intentTimer);
+    o.intentTimer = setInterval(() => {
+      if (UI.online !== o || !o.pendingIntent || o.pendingIntent.opId !== opId) return;
+      if (onlineTransport().status === "online") window.HeroesOnline.send(o.pendingIntent);
+    }, 2400);
+    return true;
   }
 
   function applyOnlineSnapshot(state, events) {
@@ -628,6 +686,11 @@
     if (!o || o.role !== "host" || !state || state.over || !message || !message.intent) return;
     if (message.from !== o.guestId) return;
     const intent = message.intent;
+    if (message.opId && o.lastGuestOpId === message.opId) {
+      // The guest did not see our acknowledgment yet: resend the current authoritative state, never re-apply the intent.
+      broadcastOnlineState([], "resync", message.from);
+      return;
+    }
     if (state.activeSide !== 1) {
       sendOnlineError("还没轮到挑战者行动，已重新同步最新战局。", message.from);
       broadcastOnlineState([], "resync", message.from);
@@ -635,6 +698,7 @@
     }
     if (intent.kind === "endTurn") {
       E.endTurn(state, UI.rng);
+      if (message.opId) o.lastGuestOpId = message.opId;
       finishHostAction(state.events.slice(), "end-turn");
       return;
     }
@@ -653,6 +717,7 @@
       broadcastOnlineState([], "resync", message.from);
       return;
     }
+    if (message.opId) o.lastGuestOpId = message.opId;
     finishHostAction(state.events.slice(), "guest-action");
   }
 
@@ -710,10 +775,24 @@
       refreshOnlineUi();
       return;
     }
+    if (message.type === "state_ack" && o.role === "host") {
+      if (message.from !== o.guestId) return;
+      const packet = o.lastStatePacket;
+      if (packet && message.token === packet.token && Number(message.rev) === Number(packet.rev)) {
+        if (o.ackTimer) clearTimeout(o.ackTimer);
+        o.ackTimer = null;
+      }
+      return;
+    }
     if (message.type === "state" && o.role === "guest") {
       const token = message.token || "legacy";
       const rev = Number(message.rev) || 0;
-      if (token === o.stateToken && rev <= (o.rev || 0) && UI.state) return;
+      if (token === o.stateToken && rev <= (o.rev || 0) && UI.state) {
+        window.HeroesOnline.send({ type: "state_ack", token, rev });
+        clearGuestReliability(o);
+        o.busy = false;
+        return;
+      }
       if (token !== o.stateToken) {
         o.stateToken = token;
         o.rev = 0;
@@ -723,7 +802,9 @@
       o.paired = true;
       o.busy = false;
       stopGuestPing();
+      clearGuestReliability(o);
       applyOnlineSnapshot(message.state, message.events || []);
+      window.HeroesOnline.send({ type: "state_ack", token, rev });
       return;
     }
     if (message.type === "intent" && o.role === "host") {
@@ -732,6 +813,7 @@
     }
     if (message.type === "error" && o.role === "guest") {
       if (o.hostId && message.from !== o.hostId) return;
+      clearGuestReliability(o);
       o.busy = false;
       toast(message.message || "房主没有接受这个行动，请重试。");
       renderBattle();
@@ -743,6 +825,9 @@
         o.guestId = null;
         o.remoteTeam = null;
         o.paired = true;
+        if (o.ackTimer) clearTimeout(o.ackTimer);
+        o.ackTimer = null;
+        o.lastStatePacket = null;
         if (!UI.state) {
           renderDraft();
         }
@@ -752,6 +837,7 @@
         o.paired = false;
         o.busy = false;
         stopGuestPing();
+        clearGuestReliability(o);
         toast("房主已离开，联机房间已关闭。");
         refreshOnlineUi();
         if (UI.screen === "battle") renderBattle();
@@ -905,6 +991,13 @@
       }
       o.localTeam = team;
       o.waiting = true;
+      if (o.role === "guest") {
+        if (o.teamTimer) clearInterval(o.teamTimer);
+        o.teamTimer = setInterval(() => {
+          if (UI.online !== o || !o.waiting || UI.state) return;
+          if (onlineTransport().status === "online") window.HeroesOnline.send({ type: "team", team: o.localTeam });
+        }, 2500);
+      }
       refreshOnlineUi();
       if (o.role === "host") hostTryStartOnlineBattle();
       if (UI.screen === "draft") renderDraft();
@@ -2199,11 +2292,7 @@
         toast("已发送操作，等待房主结算并同步最新战局…");
         return;
       }
-      if (onlineTransport().status !== "online") {
-        toast("网络正在重连，请稍后再试。");
-        return;
-      }
-      if (!window.HeroesOnline.send({ type: "intent", intent: action })) {
+      if (!sendGuestIntent(action)) {
         toast("网络正在重连，请稍后再试。");
         return;
       }
@@ -2442,7 +2531,7 @@
     if (!state || state.over || !isHumanSide(state.activeSide) || UI.pending || UI.aiThinking) return;
     if (UI.mode === "online" && UI.online && UI.online.role === "guest") {
       if (UI.online.busy) return;
-      if (onlineTransport().status !== "online" || !window.HeroesOnline.send({ type: "intent", intent: { kind: "endTurn" } })) {
+      if (!sendGuestIntent({ kind: "endTurn" })) {
         toast("网络正在重连，请稍后再结束回合。");
         return;
       }
