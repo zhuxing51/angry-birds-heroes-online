@@ -37,6 +37,15 @@ python -m http.server 8080
 
 然后打开 `http://127.0.0.1:8080/`。`dist/index.html` 是适合上传到 GitHub Pages 等静态托管的单文件版（同目录已带 `.nojekyll`）。
 
+### 自己改数值：打开「数值调校工作台」
+
+网页版首页的「数值调校」入口，或直接打开 **<https://zhuxing51.github.io/angry-birds-heroes-online/balance.html>**。
+
+1. 点开颜色 → 职业 → 动作（普通攻击 / 蓄力普攻 / 技能 / 职业怒气技），直接改数字；每个数字旁会显示默认值和字段路径（如 `execute[0].turns`）。职业的 `distribute` 等动作级数字也会列出。
+2. 改完后可顺手改该动作的「说明文字」（数值改动不会自动同步文案）。点 **「保存并试玩 →」** 会把改动保存在当前浏览器的 `localStorage`，然后回到游戏；之后刷新或重进仍生效。首页链接会显示「已启用 N 项」。
+3. **「导出 JSON」** 保存当前改动；**「导入 JSON」** 可在另一台设备/另一个浏览器导入同一份配置；**「全部恢复默认」** 清除本机调校。覆盖层只写入改过的字段，默认数值始终来自 `js/data.js`。
+4. 这套调校仅影响当前浏览器，适合单人/双人同屏试玩；联机对战请让双方导入同一份 JSON（房主仍是权威结算方）。它不修改仓库里发布的默认数值；确定要固化时，把导出的 JSON 交给维护者合并（或直接修改 `js/data.js`）。离线单文件仍可正常游玩，网页版工作台不会内嵌到离线文件里。
+
 ## 已实现的内容
 
 - **三种玩法**：单人挑战内置 AI；双人同屏轮流整备与行动（先手玩家一）；非同屏的「跨设备联机」——首页创建房间，把邀请链接发给手机或电脑上的朋友，无需自己开服务器。
@@ -80,7 +89,7 @@ python -m http.server 8080
 - **响应式界面**：桌面双栏对战；手机端单栏、鸟牌横向滑动、底部操作面板；规则与图鉴弹层可滚动。
 - **AI 对手**：对合法行动做启发式评估与多组骰子前瞻，会优先看旗帜、兼顾回复/斩杀/蓄力/辣椒技。
 
-更多截图： [横屏辣椒技二选一·两个选项并排](preview/landscape-ultimate-choice.png) · [手机横屏紧凑对战](preview/landscape-battle.png) · [横屏选目标](preview/landscape-targeting.png) · [联机挑战者横屏](preview/online-guest-landscape.png) · [竖屏横屏提示](preview/portrait-landscape-tip.png) · [联机房间·邀请链接](preview/online-room.png) · [联机房主对战视角](preview/online-host.png) · [联机挑战者视角·手机](preview/online-guest-mobile.png) · [联机结算](preview/online-result-host.png) · [30 个职业怒气技专属特效总览（5×6）](preview/class-rage-fx-sheet.png) · [结伙增益·卡片绿色状态](preview/seadog-pursuit-buff.png) · [结伙追击·海狗追击主目标](preview/seadog-pursuit.png) · [神射手·3次齐射全打同一目标](preview/sharpshooter-all-allocation.png) · [反击特效](preview/fx-counter.png) · [反伤特效](preview/fx-reflect.png) · [追击特效](preview/fx-follow-up.png) · [精灵锁链·技能连接可见](preview/link-visible.png) · [精灵锁链·怒气技全体连接](preview/link-network.png) · [女巫巨大增长·怒·三目标吸血](preview/witch-rage-leech.png) · [红大招·英雄突击](preview/ultimate-red.png) · [黄大招·迅雷打击](preview/ultimate-yellow.png) · [白大招·白公主的解药](preview/ultimate-white.png) · [黑大招·爆炸](preview/ultimate-black.png) · [蓝大招·蛋蛋惊喜](preview/ultimate-blue.png) · [查看蓄力普攻](preview/charge-preview.png) · [各状态专属图标](preview/status-icons.png) · [伤害 5 级数字与受击上限](preview/damage-scale.png) · [保护性嘲讽·敌方只能选带嘲讽目标](preview/protective-taunt.png) · [伤害次序·2/4加攻后首掷、易伤后二掷](preview/damage-order.png) · [迅雷打击·逐只友方选目标](preview/yellow-ult-targets.png) · [蛋蛋惊喜·三目标不同效果](preview/blue-ult-targets.png) · [持续伤害与旗帜状态](preview/dot-flag.png) · [己方旗帜可作为技能目标](preview/flag-target.png) · [单位情报](preview/inspect.png) · [攻击/受击特效](preview/battle-fx.png) · [状态锁图标与上状态特效](preview/status-fx.png) · [点击状态查看具体效果](preview/status-detail.png) · [退场复活倒计时](preview/revive-countdown.png) · [规则速查](preview/rules.png) · [卡牌图鉴](preview/codex.png) · [手写原牌对照](preview/card-detail.png) · [括号 `[N]` 不可驱散状态](preview/bracket-rule.png) · [雷鸟 `易伤1/6[3]` 卡面](preview/bracket-card.png) · [辣椒技二选一](preview/ult.png) · [齐射分配面板](preview/allocation.png) · [双人同屏过屏](preview/hotseat-pass.png) · [胜利结算](preview/result.png) · [手机首页](preview/mobile-home.png) · [手机对战](preview/mobile-battle.png)
+更多截图： [数值调校工作台](preview/balance-editor.png) · [横屏辣椒技二选一·两个选项并排](preview/landscape-ultimate-choice.png) · [手机横屏紧凑对战](preview/landscape-battle.png) · [横屏选目标](preview/landscape-targeting.png) · [联机挑战者横屏](preview/online-guest-landscape.png) · [竖屏横屏提示](preview/portrait-landscape-tip.png) · [联机房间·邀请链接](preview/online-room.png) · [联机房主对战视角](preview/online-host.png) · [联机挑战者视角·手机](preview/online-guest-mobile.png) · [联机结算](preview/online-result-host.png) · [30 个职业怒气技专属特效总览（5×6）](preview/class-rage-fx-sheet.png) · [结伙增益·卡片绿色状态](preview/seadog-pursuit-buff.png) · [结伙追击·海狗追击主目标](preview/seadog-pursuit.png) · [神射手·3次齐射全打同一目标](preview/sharpshooter-all-allocation.png) · [反击特效](preview/fx-counter.png) · [反伤特效](preview/fx-reflect.png) · [追击特效](preview/fx-follow-up.png) · [精灵锁链·技能连接可见](preview/link-visible.png) · [精灵锁链·怒气技全体连接](preview/link-network.png) · [女巫巨大增长·怒·三目标吸血](preview/witch-rage-leech.png) · [红大招·英雄突击](preview/ultimate-red.png) · [黄大招·迅雷打击](preview/ultimate-yellow.png) · [白大招·白公主的解药](preview/ultimate-white.png) · [黑大招·爆炸](preview/ultimate-black.png) · [蓝大招·蛋蛋惊喜](preview/ultimate-blue.png) · [查看蓄力普攻](preview/charge-preview.png) · [各状态专属图标](preview/status-icons.png) · [伤害 5 级数字与受击上限](preview/damage-scale.png) · [保护性嘲讽·敌方只能选带嘲讽目标](preview/protective-taunt.png) · [伤害次序·2/4加攻后首掷、易伤后二掷](preview/damage-order.png) · [迅雷打击·逐只友方选目标](preview/yellow-ult-targets.png) · [蛋蛋惊喜·三目标不同效果](preview/blue-ult-targets.png) · [持续伤害与旗帜状态](preview/dot-flag.png) · [己方旗帜可作为技能目标](preview/flag-target.png) · [单位情报](preview/inspect.png) · [攻击/受击特效](preview/battle-fx.png) · [状态锁图标与上状态特效](preview/status-fx.png) · [点击状态查看具体效果](preview/status-detail.png) · [退场复活倒计时](preview/revive-countdown.png) · [规则速查](preview/rules.png) · [卡牌图鉴](preview/codex.png) · [手写原牌对照](preview/card-detail.png) · [括号 `[N]` 不可驱散状态](preview/bracket-rule.png) · [雷鸟 `易伤1/6[3]` 卡面](preview/bracket-card.png) · [辣椒技二选一](preview/ult.png) · [齐射分配面板](preview/allocation.png) · [双人同屏过屏](preview/hotseat-pass.png) · [胜利结算](preview/result.png) · [手机首页](preview/mobile-home.png) · [手机对战](preview/mobile-battle.png)
 
 ## 规则口径（重要）
 
@@ -131,6 +140,9 @@ python -m http.server 8080
 | [index.html](index.html) | 常规网页入口（引用 `css/`、`js/`、`assets/`） |
 | [dist/index.html](dist/index.html) | 静态托管用单文件版 |
 | `js/data.js` | 5 只鸟、30 个职业、骰子公式/行动数据、规则说明 |
+| `js/balance.js` | 读取/保存本机数值调校覆盖，并在引擎加载前应用到 `HeroesData` |
+| `js/balance-editor.js` | 数值调校工作台：自动展开 30 职业×4 动作的数字输入、导出/导入与恢复默认 |
+| `balance.html` | 可视化数值调校页面（首页「数值调校」入口） |
 | `js/engine.js` | 纯逻辑规则引擎（无 DOM 依赖，Node 可直接测试） |
 | `js/ai.js` | 选秀发牌与电脑对手 |
 | `js/art.js` | 原创小鸟/旗帜矢量插画、骰子、图标 |
@@ -170,6 +182,7 @@ python tests/ui_ultimate_fx.py      # 五只鸟基础大招的专属特效与角
 python tests/ui_class_rule_fixes.py # 雷鸟/巫师/牧师/女巫的图鉴文案及雷鸟、女巫怒气技界面流程
 python tests/ui_links_visible.py     # 祭司精灵锁链的卡片徽记、回合数、盘面连线与提示汇总
 python tests/ui_rule_clarifications.py # 先祖保佑名称/3回合状态芯片、伏击直接受击反击、满血回血沿精灵锁链+2且无+0飘字
+python tests/ui_balance_editor.py      # 数值工作台：30职业、改数值、保存/试玩、导出/导入、恢复默认、首页入口
 python tests/ui_special_damage_fx.py # 反击 / 反伤 / 追击独立伤害特效与普通攻击的区别
 python tests/ui_sharpshooter_allocation.py # 神射手蓄力齐射可把3次攻击都分配给同一目标，并逐次触发追击
 python tests/ui_seadog_pursuit.py # 结伙是绿色增益；携带者攻击后由海狗追击该次攻击的主目标一次普攻
@@ -210,6 +223,7 @@ node tools/build_standalone.js
 - 长期链接：GitHub Pages 站点 `https://zhuxing51.github.io/angry-birds-heroes-online/`，公开仓库 [zhuxing51/angry-birds-heroes-online](https://github.com/zhuxing51/angry-birds-heroes-online)。页面的静态文件与源码备份在 GitHub；房间消息不写入 GitHub，也不持久保存。
 - 本轮三条规则回归：`tests/engine.test.js` 新增 3 组断言，① 石头卫兵技能/怒气技名称已为「先祖保佑」「先祖保佑·怒」、状态标签无旧名，先祖保佑与怒气技附带的反伤状态在施加时均显示还剩 3 回合、倒计时到期点为当前回合 +6，触发给攻击者的攻↓属性也为 3 回合；② 神射手伏击分别验证“直接打被选中的友方”“仍打神射手被转移给友方”“友方被这次攻击打到休整”三种情况都出现 `kind=counter` 的半伤齐射反击（反击来源是神射手，含 `counter` 事件）；同时用幻术大师火花传递（`kind=spread`）和巫师连环闪电（`isChain`，含经过伏击转移的传导）验证友方确实掉血但反击次数为 0；③ 精灵锁链下，用贵妇「皇家援助」治疗满血祭司时，祭司保持满血，`heal` 事件 `amount=0` 且 `attempted=2`，受伤的贵妇由5→7；再反向治疗满血贵妇让受伤祭司同样5→7。真实浏览器回归 `tests/ui_rule_clarifications.py` 进一步验证：界面状态芯片/详情显示「先祖保佑」与「3回合」、神射手选中的友方被直接攻击后UI日志出现「触发伏击」与半伤反击、满血祭司被治疗后桌面只出现贵妇的 `+2` 回血飘字而没有 `+0` 飘字。
 - 最新两条修正的引擎回归：① 旗帜治疗按骰子公式减半——`profileText(damageProfileFromConcrete(3,1/2))` 为 `1/3`、1 点为 `0/3`；`healUnitFlat` 给旗帜治疗时按这枚 d6 结算：3 点掷 1–3 回 2 点、掷 4–6 回 1 点；1 点掷 1–3 回 1 点、掷 4–6 回 0 点。精灵锁链传导到旗帜同样减半：2 点传导（1/0 固定 1 点）回 1 点；贵妇治疗只缺 1 点的祭司时实际分享 1 点→旗帜 0/3 掷 3 回 1 点、掷 4 回 0 点；骗子「欢呼·怒」给旗帜的 1 点群体回复也按 0/3 掷骰。② 狂暴者「狂暴·怒」——满血 10 的狂暴者自伤 5 剩 5，敌方三鸟与旗帜各受 2，再以「激怒·蓄力」对主目标造成 4 点（含自伤/群伤产生的怒气+蓄力式的4怒气）；3 点生命只自伤 2 剩 1；1 点生命不自伤且仍能完成全体伤害与蓄力攻击。脚本输出 **60 / 60**。浏览器回归 `tests/ui_rule_clarifications.py` 也加入两条：在真实页面中给旗帜治疗掷 4 失败（50 不变）与掷 3 通过（3 点减半为 2），并在战报读到 `d6=[4] / 未通过` 与 `d6=[3] / 通过`；用真实 UI 状态执行狂暴者怒气技，验证自伤 5（10→5）、敌三鸟与旗帜各 −2、单体「激怒·蓄力」4 点、剩余怒气 19，并核对卡面说明含“自身受到 5 点伤害 / 敌方全体 2 点伤害”。
+- 数值调校工作台回归：`tests/ui_balance_editor.py` 验证页面自动生成 30 个职业、531 个数值输入和 120 组动作说明；把石头卫兵「先祖保佑」的外层回合 `3→10`、说明改为“调校测试…”后，导出 JSON 只包含 `red_stone.skill.execute[0].turns` 与 `red_stone.skill.desc`；点「保存并试玩」后首页实际读到 10 回合、`__ABH_BALANCE_ACTIVE__ = 2`、入口显示「数值调校 · 已启用 2 项」；再次打开工作台数值仍在；「全部恢复默认」后回到 3 回合；导入 `red_stone.skill.execute[0].status.pct = 0.5` 后字段与最终数据都更新。搜索“神射手”能过滤到唯一职业。浏览器控制台 0 错误。
 - 离线单文件从 `file://` 打开，职业图鉴手写照片正常加载，控制台 0 错误，**外部资源请求 0 次**。
 - 桌面 1440×900 与手机 390×844 均无页面横向溢出。
 

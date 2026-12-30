@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数值调校工作台 · 愤怒的小鸟英雄传</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light; --ink:#1d1915; --paper:#f7f0dd; --card:#fffdf5; --line:rgba(29,25,21,.18); --red:#b73328; --red-dark:#8e2119; --gold:#f0a928; }
+    * { box-sizing: border-box; }
+    body { margin:0; color:var(--ink); background:var(--paper); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.55; }
+    a { color:inherit; }
+    button, input, textarea { font:inherit; }
+    .tune-top { background:#1d1915; color:#fff8e7; padding:22px clamp(16px,4vw,52px) 20px; }
+    .tune-top-inner { max-width:1180px; margin:0 auto; display:flex; gap:18px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; }
+    .tune-eyebrow { color:#ffc86b; font-size:12px; letter-spacing:.16em; font-weight:800; }
+    .tune-top h1 { margin:4px 0 6px; font-size:clamp(24px,4vw,40px); line-height:1.15; }
+    .tune-top p { margin:0; max-width:720px; color:#e8dcc1; font-size:14px; }
+    .tune-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .tune-btn { border:1px solid rgba(29,25,21,.28); border-radius:999px; padding:9px 16px; font-weight:800; cursor:pointer; background:#fff; color:var(--ink); text-decoration:none; font-size:14px; }
+    .tune-btn:hover { transform:translateY(-1px); }
+    .tune-btn.primary { background:var(--red); color:#fff; border-color:var(--red); }
+    .tune-btn.primary:hover { background:var(--red-dark); }
+    .tune-btn.ghost { background:transparent; color:#fff; border-color:rgba(255,255,255,.35); }
+    .tune-btn.ghost:hover { background:rgba(255,255,255,.08); }
+    .tune-main { max-width:1180px; margin:0 auto; padding:20px clamp(12px,3vw,32px) 54px; }
+    .tune-intro { background:#fff7dc; border:1px solid #e9cc79; border-radius:16px; padding:14px 18px; margin-bottom:14px; font-size:14px; }
+    .tune-intro p { margin:5px 0; }
+    .tune-warning { color:#813014; }
+    .tune-toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:16px 0 14px; }
+    .tune-search { flex:1 1 280px; min-width:0; border:2px solid rgba(29,25,21,.24); background:#fffdf5; border-radius:12px; padding:10px 13px; font-size:15px; }
+    .tune-search:focus { outline:3px solid rgba(240,169,40,.38); }
+    #saved-count { font-size:13px; font-weight:800; padding:6px 12px; border-radius:999px; background:#e7e1d1; }
+    #saved-count.is-active { background:#ffe0a3; color:#6f3500; }
+    .tune-class { background:var(--card); border:1.5px solid var(--line); border-radius:14px; margin:10px 0; overflow:hidden; }
+    .tune-class > summary { list-style:none; cursor:pointer; padding:13px 16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .tune-class > summary::-webkit-details-marker, .tune-action > summary::-webkit-details-marker { display:none; }
+    .tune-class > summary::before { content:"▸"; font-weight:900; color:var(--red); }
+    .tune-class[open] > summary::before { content:"▾"; }
+    .tune-color { display:inline-flex; align-items:center; justify-content:center; min-width:34px; height:24px; border-radius:999px; color:#fff; font-size:12px; font-weight:900; padding:0 8px; }
+    .color-red { background:#c23a2e; } .color-yellow { background:#d99a13; } .color-white { background:#887e6d; }
+    .color-black { background:#34302c; } .color-blue { background:#277ba8; }
+    .tune-class > summary strong { font-size:18px; }
+    .tune-role { color:#71685a; font-size:13px; flex:1 1 180px; }
+    .tune-class > summary code { color:#8e8472; font-size:12px; }
+    .tune-class-body { border-top:1px solid var(--line); padding:0 14px 10px; }
+    .tune-role-line { color:#786f60; font-size:13px; margin:9px 2px; }
+    .tune-action { border:1px solid var(--line); border-radius:10px; margin:8px 0; background:#fffefa; }
+    .tune-action > summary { cursor:pointer; padding:10px 12px; display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; }
+    .tune-action-label { font-size:12px; font-weight:900; color:var(--red-dark); background:#ffe5d9; border-radius:999px; padding:2px 8px; }
+    .tune-action > summary strong { font-size:15px; }
+    .tune-action-desc { flex:1 1 100%; color:#746b5c; font-size:13px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+    .tune-action[open] .tune-action-desc { -webkit-line-clamp:unset; display:block; }
+    .tune-action-body { border-top:1px dashed var(--line); padding:10px 12px 13px; }
+    .tune-desc { display:block; font-size:12px; color:#746b5c; margin-bottom:10px; }
+    .tune-desc textarea { display:block; width:100%; margin-top:5px; padding:8px 9px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); line-height:1.5; resize:vertical; }
+    .tune-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:7px 10px; }
+    .tune-field { display:grid; grid-template-columns:1fr auto; gap:2px 8px; align-items:center; border:1px solid #e5dcc8; background:#fff; border-radius:8px; padding:7px 9px; min-width:0; }
+    .tune-path { grid-column:1 / -1; font-family:Consolas,"Courier New",monospace; font-size:11.5px; color:#605647; overflow-wrap:anywhere; }
+    .tune-input-wrap input[type=number] { width:110px; max-width:100%; border:1px solid #cfc5af; border-radius:6px; padding:4px 7px; background:#fffdf5; font-weight:700; }
+    .tune-input-wrap input[type=checkbox] { width:20px; height:20px; accent-color:var(--red); }
+    .tune-default { justify-self:end; color:#978d7c; font-size:11.5px; white-space:nowrap; }
+    .tune-empty { color:#746b5c; font-size:13px; }
+    .tune-status { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); max-width:90vw; background:#1d1915; color:#fff8e7; padding:11px 18px; border-radius:999px; font-weight:800; box-shadow:0 8px 30px rgba(0,0,0,.25); z-index:20; }
+    .tune-status.is-error { background:#8e2119; }
+    .tune-status.is-hidden { display:none; }
+    .tune-footer { max-width:1180px; margin:0 auto; padding:0 24px 40px; color:#786f60; font-size:12px; }
+    @media (max-width:600px) { .tune-top-inner { gap:12px; } .tune-actions { width:100%; } .tune-btn { padding:8px 12px; font-size:13px; } .tune-fields { grid-template-columns:1fr; } .tune-class-body { padding:0 8px 8px; } }
+  </style>
+</head>
+<body>
+  <header class="tune-top">
+    <div class="tune-top-inner">
+      <div>
+        <div class="tune-eyebrow">BALANCE WORKBENCH · 本机试调</div>
+        <h1>数值调校工作台</h1>
+        <p>直接改骰子公式、百分比、回合、伤害与治疗数字。读取的是当前游戏数据，不用在描述文字里找数字。</p>
+      </div>
+      <div class="tune-actions">
+        <a class="tune-btn ghost" href="index.html">← 返回游戏</a>
+        <button class="tune-btn" type="button" id="tune-import">导入 JSON</button>
+        <button class="tune-btn" type="button" id="tune-export">导出 JSON</button>
+        <button class="tune-btn ghost" type="button" id="tune-reset">全部恢复默认</button>
+        <button class="tune-btn primary" type="button" id="tune-save">保存并试玩 →</button>
+      </div>
+    </div>
+  </header>
+  <main class="tune-main">
+    <section class="tune-intro">
+      <p><strong>怎么用：</strong>点开颜色 → 职业 → 动作（普通攻击 / 蓄力普攻 / 技能 / 职业怒气技）；修改数字后点「保存并试玩」。数值保存在当前浏览器，回游戏刷新仍生效。</p>
+      <p><strong>怎么改说明：</strong>每个动作顶部有可编辑的“说明文字”。调整数字后请顺手同步描述，避免卡面还在说旧数字。技能名、手写转录与规则引擎代码不会在这里改动。</p>
+      <p class="tune-warning"><strong>注意：</strong>调校仅影响当前浏览器；联机请让双方导入同一份 JSON。要恢复正式平衡数值，点「全部恢复默认」。输入框上方的路径（如 <code>execute[0].turns</code>）是它对应的数据字段。</p>
+    </section>
+    <div class="tune-toolbar">
+      <input class="tune-search" id="tune-search" type="search" placeholder="搜索职业、颜色、技能名或字段，例如：狂暴 / 神射手 / execute[0]" aria-label="搜索职业">
+      <span id="saved-count">当前使用默认数值</span>
+    </div>
+    <div id="tune-classes"></div>
+  </main>
+  <footer class="tune-footer">数值调校只保存在本机浏览器；导出 JSON 可备份、分享或交给维护者。默认数据来自 js/data.js。</footer>
+  <div class="tune-status is-hidden" id="tune-status" role="status" aria-live="polite"></div>
+  <input hidden type="file" id="tune-import-file" accept=".json,application/json">
+  <script src="js/data.js"></script>
+  <script src="js/balance.js"></script>
+  <script src="js/balance-editor.js"></script>
+</body>
+</html>

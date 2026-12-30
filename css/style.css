@@ -384,6 +384,15 @@ svg {
   border-bottom-color: var(--red-dark);
 }
 
+.text-link[data-balance-link] {
+  text-decoration: none;
+}
+
+.text-link.is-tuning-active {
+  color: var(--red-dark);
+  border-bottom-color: var(--red-dark);
+}
+
 /* ───────────────────────────── 屏幕切换 ───────────────────────────── */
 .screen {
   display: none;

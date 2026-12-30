@@ -69,6 +69,7 @@ KEEP_PREVIEWS = {
     "landscape-battle.png",
     "landscape-targeting.png",
     "landscape-ultimate-choice.png",
+    "balance-editor.png",
     "portrait-landscape-tip.png",
 }
 
