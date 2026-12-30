@@ -35,6 +35,19 @@ TEAMS_HEAL = [
     ],
 ]
 
+TEAMS_BERSERK = [
+    [
+        {"birdId": "black", "classId": "black_berserker"},
+        {"birdId": "red", "classId": "red_knight"},
+        {"birdId": "white", "classId": "white_priest"},
+    ],
+    [
+        {"birdId": "red", "classId": "red_knight"},
+        {"birdId": "black", "classId": "black_pirate"},
+        {"birdId": "yellow", "classId": "yellow_thunder"},
+    ],
+]
+
 
 def fresh(page, teams, side=0, turn=3):
     page.evaluate(
@@ -113,7 +126,7 @@ def main() -> None:
                 return {
                     hp: s.units.map(u => u.hp),
                     counter: s.events.filter(e => e.type === 'damage' && e.kind === 'counter').map(e => ({from:e.sourceId,to:e.targetId,amount:e.amount})),
-                    log: s.log.slice(-8).map(e => e.text).join('\\n')
+                    log: s.log.slice(-20).map(e => e.text).join('\\n')
                 };
             }"""
         )
@@ -146,8 +159,52 @@ def main() -> None:
         floats = page.locator(".float-number.heal").all_inner_texts()
         assert "+2" in floats and "+0" not in floats, floats
 
+        # 4. Flag healing: 1–3 passes the d6 check, 4–6 fails; a passed heal of 3 is still halved to 2.
+        fresh(page, TEAMS_HEAL)
+        flag_heal = page.evaluate(
+            """() => {
+                const d = window.__ABH_DEBUG__, s = d.UI.state, E = window.HeroesEngine;
+                const die = (n) => () => (n - 1) / 6 + 0.0001;
+                s.flags[0].hp = 50;
+                const before = s.flags[0].hp;
+                const failed = E.healUnitFlat(s, s.flags[0], 3, s.units[1], '测试治疗', {rng: die(4)});
+                const afterFail = s.flags[0].hp;
+                const passed = E.healUnitFlat(s, s.flags[0], 3, s.units[1], '测试治疗', {rng: die(3)});
+                const afterPass = s.flags[0].hp;
+                d.renderBattle();
+                return {before, failed, afterFail, passed, afterPass, log: s.log.slice(-6).map(e => e.text).join('\\n')};
+            }"""
+        )
+        assert [flag_heal["before"], flag_heal["failed"], flag_heal["afterFail"], flag_heal["passed"], flag_heal["afterPass"]] == [50, 0, 50, 2, 52], flag_heal
+        assert "d6=[4]" in flag_heal["log"] and "未通过" in flag_heal["log"], flag_heal
+        assert "d6=[3]" in flag_heal["log"] and "通过（1–3 回血）" in flag_heal["log"], flag_heal
+
+        # 5. Berserker rage: self -5 (not lethal), all enemies incl. flag -2, then one charged basic attack.
+        fresh(page, TEAMS_BERSERK)
+        burst = page.evaluate(
+            """() => {
+                const d = window.__ABH_DEBUG__, s = d.UI.state, E = window.HeroesEngine;
+                s.rage[0] = 30;
+                E.performAction(s, {kind:'rage-class', unitId:'u0_0', targets:['u1_0']}, () => 0.0001);
+                d.renderBattle();
+                return {
+                    hp: s.units.map(u => u.hp), flag: s.flags[1].hp, rage: s.rage[0],
+                    raw: s.events.filter(e => e.type === 'damage' && e.kind === 'raw').map(e => [e.targetId, e.amount]),
+                    roll: s.events.find(e => e.type === 'roll' && e.rollKind === 'attack' && e.actorId === 'u0_0'),
+                    desc: window.HeroesData.byId.black_berserker.rage.desc,
+                    log: s.log.slice(-20).map(e => e.text).join('\\n')
+                };
+            }"""
+        )
+        assert burst["hp"] == [5, 12, 11, 6, 8, 6], burst
+        assert burst["flag"] == 58 and burst["rage"] == 19, burst
+        assert burst["raw"] == [["u0_0", 5], ["u1_0", 2], ["u1_1", 2], ["u1_2", 2], ["flag_1", 2]], burst
+        assert burst["roll"]["label"] == "激怒·蓄力" and [burst["roll"]["base"], burst["roll"]["bonus"]] == [3, 1], burst["roll"]
+        assert "自身受到 5 点伤害" in burst["desc"] and "2 点伤害" in burst["desc"], burst["desc"]
+        assert "狂暴·怒" in burst["log"] and "消耗 30 怒气" in burst["log"], burst["log"]
+
         assert not errors, errors[:5]
-        print("rule clarifications UI: 先祖保佑 name + 3回合 chip/detail, 伏击 direct-hit counter, full-health heal +2 link float, no +0")
+        print("rule clarifications UI: 先祖保佑 name + 3回合 chip/detail, 伏击 direct-hit counter, full-health heal +2 link float, no +0; flag heal d6 pass/fail; berserker rage 5/2/charged attack")
         print("console errors: 0")
         browser.close()
 

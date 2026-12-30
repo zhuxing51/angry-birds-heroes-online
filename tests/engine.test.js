@@ -1006,7 +1006,7 @@ test("女巫吸血是目标持续受伤、女巫同时回复：不详之击不�
   assert.equal(witch.hp, 6);
 });
 
-test("己方旗帜可作为友方技能目标、被净化并受到治疗减半（2 点治疗只回 1 点）", () => {
+test("己方旗帜可作为友方技能目标：净化、治疗判定掷 d6（1–3 才回血）且治疗量减半", () => {
   const state = game([{ birdId: "white", classId: "white_lady" }, { birdId: "red", classId: "red_knight" }, { birdId: "white", classId: "white_priest" }]);
   setActive(state, 0, 3);
   const lady = state.units[0];
@@ -1016,12 +1016,23 @@ test("己方旗帜可作为友方技能目标、被净化并受到治疗减半�
   const skill = E.getAvailableActions(state, lady.id).find((a) => a.kind === "skill");
   const prompt = E.getTargetPrompt(state, lady, skill.spec, "skill", []);
   assert.ok(prompt.validTargets.some((t) => t.id === flag.id), "友方技能目标应包含己方旗帜");
-  action(state, lady, "skill", [flag.id], dice(6)); // 皇家援助：净化并回复 2 点 → 旗帜只回复 1 点
+  action(state, lady, "skill", [flag.id], dice(6, 1)); // 治疗掷6（2 点），旗帜判定掷1通过 → 减半后回复 1 点
   assert.equal(flag.statuses.some((s) => s.type === "atkDown"), false);
   assert.equal(flag.hp, 51);
   assert.equal(flag.statuses.length, 0);
-  assert.equal(E.healUnitFlat(state, flag, 3, lady, "测试治疗"), 2, "3 点治疗减半向上取整为 2");
+  assert.equal(E.healUnitFlat(state, flag, 3, lady, "测试治疗", { rng: dice(1) }), 2, "3 点治疗判定通过后减半向上取整为 2");
   assert.equal(flag.hp, 53);
+  assert.equal(E.healUnitFlat(state, flag, 3, lady, "测试治疗", { rng: dice(4) }), 0, "旗帜治疗掷出 4–6 则本次完全不回血");
+  assert.equal(flag.hp, 53);
+  for (const die of [1, 2, 3]) {
+    flag.hp = 50;
+    assert.equal(E.healUnitFlat(state, flag, 1, lady, "一点治疗", { rng: dice(die) }), 1, `旗帜受到 1 点治疗掷 ${die} 仍应判定并回血 1`);
+  }
+  for (const die of [4, 5, 6]) {
+    flag.hp = 50;
+    assert.equal(E.healUnitFlat(state, flag, 1, lady, "一点治疗", { rng: dice(die) }), 0, `旗帜受到 1 点治疗掷 ${die} 不回血`);
+    assert.equal(flag.hp, 50);
+  }
 });
 
 test("旗帜可被附加持续伤害并在所属方回合开始结算；旗帜上的反伤也会触发", () => {
@@ -1549,7 +1560,7 @@ test("骗子欢呼·怒：己方全体攻↑1/3；净化并回复己方全体", 
   main.hp = 5;
   other.hp = 7;
   flag.hp = 50;
-  action(state, liar, "rage-class", [], dice(6));
+  action(state, liar, "rage-class", [], dice(6, 6, 6, 6, 1)); // 4 次回复掷骰后，给旗帜的 1 点治疗判定掷出 1 通过
   const upsOf = (unit) => unit.statuses.filter((s) => s.type === "atkUp");
   [liar, main, other, flag].forEach((unit) => {
     assert.equal(upsOf(unit).length, 1);
@@ -1907,6 +1918,104 @@ test("满血治疗仍算被治疗：不改变满血者的生命，但能触发�
   action(state, lady, "skill", [lady.id], dice(6));
   assert.equal(lady.hp, lady.maxHp);
   assert.equal(oracle.hp, 7, "满血贵妇的治疗也沿锁链传给受伤祭司");
+});
+
+test("精灵锁链传导到旗帜时也要掷 d6 判定并减半，判定失败旗帜不回血", () => {
+  const state = game(
+    [
+      { birdId: "white", classId: "white_oracle" },
+      { birdId: "white", classId: "white_lady" },
+      { birdId: "white", classId: "white_priest" }
+    ],
+    [
+      { birdId: "black", classId: "black_pirate" },
+      { birdId: "black", classId: "black_pirate" },
+      { birdId: "black", classId: "black_pirate" }
+    ]
+  );
+  setActive(state, 0, 3);
+  const oracle = state.units[0];
+  const lady = state.units[1];
+  const flag = state.flags[0];
+  state.links.push({ a: oracle.id, b: flag.id, expiresAfter: state.turn + 6 });
+  flag.hp = 50;
+  oracle.hp = oracle.maxHp;
+  // 贵妇治疗满血祭司：治疗掷 6 得 2；满血祭司仍将 2 点治疗量传给相连旗帜；
+  // 旗帜治疗判定掷 1 通过，随后减半向上取整为 1 点。
+  action(state, lady, "skill", [oracle.id], dice(6, 1));
+  assert.equal(oracle.hp, oracle.maxHp);
+  assert.equal(flag.hp, 51, "传导给旗帜的 2 点治疗量只回复 1 点");
+  assert.ok(state.log.some((entry) => entry.text.includes("治疗判定") && entry.text.includes("通过")));
+
+  setActive(state, 0, 3);
+  flag.hp = 50;
+  oracle.hp = oracle.maxHp;
+  // 同样的传导，旗帜判定掷 4 失败：即便目标满血的祭司仍会沿链传出治疗量，旗帜也不回血。
+  action(state, lady, "skill", [oracle.id], dice(6, 4));
+  assert.equal(oracle.hp, oracle.maxHp);
+  assert.equal(flag.hp, 50, "旗帜判定失败时传导治疗不生效");
+  assert.ok(state.log.some((entry) => entry.text.includes("治疗判定") && entry.text.includes("未通过")));
+});
+
+test("狂暴者「狂暴·怒」：自伤 5 点但至少保留 1 点生命，敌方全体受到 2 点伤害，再对单体进行蓄力普攻", () => {
+  const make = () =>
+    game(
+      [
+        { birdId: "black", classId: "black_berserker" },
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "white", classId: "white_priest" }
+      ],
+      [
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "black", classId: "black_pirate" },
+        { birdId: "yellow", classId: "yellow_thunder" }
+      ]
+    );
+  const state = make();
+  setActive(state, 0, 3);
+  state.rage[0] = 30;
+  const berserker = state.units[0];
+  const target = state.units[3];
+  action(state, berserker, "rage-class", [target.id], dice(1));
+  assert.equal(berserker.hp, 5, "满血 10 的狂暴者受到 5 点伤害，剩 5 点");
+  assert.deepEqual([state.units[3].hp, state.units[4].hp, state.units[5].hp], [6, 8, 6], "敌方三只鸟各受到 2 点全体伤害后再结算单体蓄力攻击");
+  assert.equal(state.flags[1].hp, 58, "敌方旗帜也受到 2 点全体伤害");
+  assert.deepEqual(
+    state.events.filter((e) => e.type === "damage" && e.kind === "raw").map((e) => [e.targetId, e.amount]),
+    [["u0_0", 5], ["u1_0", 2], ["u1_1", 2], ["u1_2", 2], ["flag_1", 2]]
+  );
+  const chargeRoll = state.events.find((e) => e.type === "roll" && e.rollKind === "attack" && e.actorId === berserker.id);
+  assert.ok(chargeRoll && chargeRoll.label === "激怒·蓄力", "最后一段是狂暴者的蓄力普攻");
+  assert.deepEqual([chargeRoll.base, chargeRoll.bonus, chargeRoll.dice], [3, 1, [1]], "自伤与群伤随后蓄力式先+4怒，按当时怒气的每2点+0/1加成结算");
+  assert.deepEqual([target.hp, state.flags[1].hp], [6, 58]);
+  assert.equal(state.rage[0], 19, "自伤5、敌方三鸟各2以及蓄力普攻的4点伤害都按正常规则产生怒气");
+  assert.ok(state.log.some((entry) => entry.text.includes("狂暴·怒") && entry.text.includes("消耗 30 怒气")));
+
+  // 低血量只扣到剩 1 点，仍然能完成后续全体伤害与蓄力攻击。
+  const low = make();
+  setActive(low, 0, 3);
+  low.rage[0] = 30;
+  low.units[0].hp = 3;
+  action(low, low.units[0], "rage-class", [low.units[3].id], dice(1));
+  assert.equal(low.units[0].hp, 1, "3 点生命的狂暴者只受到 2 点自伤，保留 1 点");
+  assert.equal(low.units[0].down, false);
+  assert.deepEqual(low.events.filter((e) => e.type === "damage" && e.kind === "raw").map((e) => [e.targetId, e.amount]), [
+    ["u0_0", 2],
+    ["u1_0", 2],
+    ["u1_1", 2],
+    ["u1_2", 2],
+    ["flag_1", 2]
+  ]);
+
+  const one = make();
+  setActive(one, 0, 3);
+  one.rage[0] = 30;
+  one.units[0].hp = 1;
+  action(one, one.units[0], "rage-class", [one.units[3].id], dice(1));
+  assert.equal(one.units[0].hp, 1, "1 点生命时不自伤，至少保留 1 点");
+  assert.equal(one.units[0].down, false);
+  assert.equal(one.events.some((e) => e.type === "damage" && e.kind === "raw" && e.targetId === one.units[0].id), false);
+  assert.equal(one.events.some((e) => e.type === "damage" && e.kind === "attack" && e.sourceId === one.units[0].id), true);
 });
 
 console.log("\n全卡牌烟雾测试与 AI");

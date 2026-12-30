@@ -1399,8 +1399,17 @@
 
   function healUnitFlat(state, target, amount, source, label, opts) {
     if (!target || (target.kind !== "bird" && target.kind !== "flag") || !isAlive(target) || !(amount > 0)) return 0;
+    const options = opts || {};
     let healAmount = Math.floor(amount);
-    if (target.kind === "flag") healAmount = Math.max(1, Math.ceil(healAmount / 2));
+    if (target.kind === "flag") {
+      // 旗帜回血必须单独掷 d6：1–3 才通过；通过后的治疗量仍减半（1 点也算一次治疗并要掷骰）。
+      const flagRng = typeof options.rng === "function" ? options.rng : Math.random;
+      const flagDie = d6(flagRng);
+      const passed = flagDie <= 3;
+      log(state, `${target.name} 的治疗判定：d6=[${flagDie}]，${passed ? "通过（1–3 回血）" : "未通过（只有 1–3 才回血）"}。`, passed ? "good" : "info");
+      if (!passed) return 0;
+      healAmount = Math.max(1, Math.ceil(healAmount / 2));
+    }
     const actual = Math.max(0, Math.min(target.maxHp - target.hp, healAmount));
     const healedAny = actual > 0;
     if (healedAny) target.hp += actual;
@@ -1409,7 +1418,6 @@
     if (healedAny) {
       log(state, `${target.name} 回复 ${actual} 点生命（${target.hp}/${target.maxHp}）${target.kind === "flag" ? "，旗帜受到的治疗减半" : ""}。`, (source && source.side === 0) || target.side === 0 ? "good" : "info");
     }
-    const options = opts || {};
     // 满血时实际回复为 0，但本次治疗量仍会沿锁链分享给需要治疗的相连目标。
     if (!options.noLinks) propagateLinkedHeal(state, target, healedAny ? actual : healAmount, source, label, options);
     return actual;
@@ -1430,7 +1438,8 @@
         visited.add(other);
         const unit = getTarget(state, other);
         if (unit && isAlive(unit)) {
-          const actual = healUnitFlat(state, unit, rolledAmount, source, label || "链接分享", { noLinks: true });
+          // 沿链分享到旗帜时仍要经过 healUnitFlat 的旗帜治疗判定与减半。
+          const actual = healUnitFlat(state, unit, rolledAmount, source, label || "链接分享", Object.assign({}, opts || {}, { noLinks: true }));
           if (actual > 0) log(state, `精灵锁链：${unit.name} 分享了 ${actual} 点回复。`, "good");
           queue.push(other);
         }
@@ -1444,11 +1453,11 @@
     const res = rollProfile(state, p, rng, { label: label || "治疗", targetId: target.id });
     emit(state, "healRoll", { targetId: target.id, dice: res.dice, amount: res.total, profile: p });
     log(state, `${source ? source.name + " 的" : ""}${label || "治疗"} → ${target.name}：${rollText(res.dice, `回复 ${res.total}`)}`, source && source.side === 0 ? "good" : "info");
-    return healUnitFlat(state, target, res.total, source, label);
+    return healUnitFlat(state, target, res.total, source, label, { rng });
   }
 
-  function healSelfOrTargetFlat(state, target, amount, source, label) {
-    return healUnitFlat(state, target, amount, source, label);
+  function healSelfOrTargetFlat(state, target, amount, source, label, rng) {
+    return healUnitFlat(state, target, amount, source, label, { rng });
   }
 
   function dealEffectProfile(state, source, target, statusLike, ctx, options) {
@@ -1480,7 +1489,7 @@
       snapshot.forEach((s) => {
         if (s.type === "hitHeal" && isAlive(ctx.actor)) {
           const res = rollProfile(state, normalizeProfile(s.profile), ctx.rng, { label: "天使的触摸", targetId: ctx.actor.id });
-          healUnitFlat(state, ctx.actor, res.total, bearer, "天使的触摸");
+      healUnitFlat(state, ctx.actor, res.total, bearer, "天使的触摸", { rng: ctx.rng });
           log(state, `天使的触摸：攻击者 ${ctx.actor.name} 回复 ${res.total} 点生命。`, ctx.actor.side === 0 ? "good" : "info");
         }
       });
@@ -1923,7 +1932,12 @@
 
   function executeRawStep(state, step, ctx) {
     const targets = resolveTargets(state, step.target || "t0", ctx).filter(isAlive);
-    targets.forEach((target) => loseHp(state, target, step.amount == null ? 1 : step.amount, ctx.actor, { kind: "raw" }));
+    targets.forEach((target) => {
+      let amount = step.amount == null ? 1 : step.amount;
+      // 例如狂暴者的新怒气技：自身受到 5 点伤害，但最多只能扣到还剩 1 点生命。
+      if (step.minHp != null) amount = Math.min(amount, Math.max(0, target.hp - step.minHp));
+      if (amount > 0) loseHp(state, target, amount, ctx.actor, { kind: "raw" });
+    });
   }
 
   function dispelTarget(state, target, ctx, cleanse) {
@@ -2099,7 +2113,7 @@
       if (isAlive(actor)) {
         const amount = Math.floor((actor.maxHp - actor.hp) / 2);
         if (amount > 0) {
-          healUnitFlat(state, actor, amount, actor, "献身·回复");
+      healUnitFlat(state, actor, amount, actor, "献身·回复", { rng: ctx.rng });
         }
       }
       return;
@@ -2107,7 +2121,7 @@
     if (step.name === "healMissingPerTwo") {
       getAliveSideUnits(state, actor.side).forEach((ally) => {
         const amount = Math.floor((ally.maxHp - ally.hp) / 2);
-        if (amount > 0) healUnitFlat(state, ally, amount, actor, "愈合术·额外回复");
+      if (amount > 0) healUnitFlat(state, ally, amount, actor, "愈合术·额外回复", { rng: ctx.rng });
       });
       return;
     }
@@ -2142,7 +2156,7 @@
         const actual = applyAttackHit(state, target, res.total, ally, subCtx);
         if (!subCtx.damageDealt) subCtx.damageDealt = 0;
         hits += 1;
-        if (actual > 0) healUnitFlat(state, ally, 1, ally, "巨大增长·吸血");
+        if (actual > 0) healUnitFlat(state, ally, 1, ally, "巨大增长·吸血", { rng: ctx.rng });
       });
       if (hits > 0) finalizeAttackTriggers(state, subCtx, {});
       return;
@@ -2338,7 +2352,7 @@
         const p = normalizeProfile(s.profile);
         const res = rollProfile(state, p, ctx.rng, { label: "吸血", actorId: actor.id, targetId: actor.id, hits: s.hits || 1 });
         if (res.total > 0) {
-          healUnitFlat(state, actor, res.total, actor, "吸血");
+      healUnitFlat(state, actor, res.total, actor, "吸血", { rng: ctx.rng });
           log(state, `吸血：${actor.name} 回复 ${res.total} 点生命。`, actor.side === 0 ? "good" : "info");
         }
       });
@@ -2546,7 +2560,7 @@
         const actual = loseHp(state, unit, res.total, effectiveSource, { kind: status.type === "leech" ? "leech" : "dot" });
         emit(state, "dot", { targetId: unit.id, amount: actual, statusType: status.type, sourceId: effectiveSource ? effectiveSource.id : null });
         if (status.type === "leech" && actual > 0 && effectiveSource && isAlive(effectiveSource)) {
-          const healed = healUnitFlat(state, effectiveSource, actual, effectiveSource, "吸血");
+          const healed = healUnitFlat(state, effectiveSource, actual, effectiveSource, "吸血", { rng });
           if (healed > 0) log(state, `吸血：${effectiveSource.name} 回复 ${healed} 点生命。`, effectiveSource.side === 0 ? "good" : "info");
         }
       });
@@ -2581,7 +2595,7 @@
           for (let i = 0; i < (s.hits || 1); i += 1) {
             const res = rollProfile(state, normalizeProfile(s.profile), rng, { label: "持续回复", targetId: unit.id, hits: 1 });
             log(state, `${unit.name}「持续回复」：${rollText(res.dice, `回复 ${res.total}`)}`, unit.side === 0 ? "good" : "info");
-            healUnitFlat(state, unit, res.total, unit, "持续回复");
+            healUnitFlat(state, unit, res.total, unit, "持续回复", { rng });
           }
         });
       unit.statuses
@@ -2592,7 +2606,7 @@
             const healProfile = damageProfileFromConcrete(missing, s.fraction || 1 / 6);
             const healRoll = rollProfile(state, healProfile, rng, { label: "欢乐共鸣", targetId: unit.id });
             log(state, `${unit.name}「欢乐共鸣」：敌方已损生命合计 ${missing}，${rollText(healRoll.dice, `回复 ${healRoll.total} 点`)}（${profileText(healProfile)}，不向上取整）。`, unit.side === 0 ? "good" : "info");
-            healUnitFlat(state, unit, healRoll.total, unit, "欢乐共鸣");
+            healUnitFlat(state, unit, healRoll.total, unit, "欢乐共鸣", { rng });
           }
         });
     });
