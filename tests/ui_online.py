@@ -52,6 +52,17 @@ def basic_attack(page, unit_id=None, preferred_target=None):
 
 def main() -> None:
     errors = []
+    def is_problem_console(message):
+        if message.type != "error":
+            return False
+        text = message.text
+        # One of the redundant public relays can be down without affecting the room:
+        # the browser logs its failed WebSocket handshake, while another relay carries the game.
+        redundant_relays = ("test.mosquitto.org", "broker.hivemq.com", "mqtt.eclipseprojects.io", "broker-cn.emqx.io")
+        if text.startswith("WebSocket connection to 'wss://") and any(host in text for host in redundant_relays):
+            return False
+        return True
+
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=EDGE, headless=True, args=["--no-sandbox"])
         host_ctx = browser.new_context(viewport={"width": 1440, "height": 900}, locale="zh-CN")
@@ -63,7 +74,7 @@ def main() -> None:
             page.on(
                 "console",
                 lambda msg, name=name: errors.append(f"{name} console.{msg.type}: {msg.text}")
-                if msg.type == "error"
+                if is_problem_console(msg)
                 else None,
             )
 

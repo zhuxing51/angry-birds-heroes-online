@@ -11,7 +11,7 @@
     "blue_hider", "blue_liar", "blue_treasure", "blue_spy", "blue_rogue", "blue_sharpshooter"
   ];
   const META = {
-    red_stone: { subtitle: "先祖庇佑 · 石盾回响", glyph: "shield", main: "#b83b2c", soft: "#ffe0a3", glow: "rgba(240,120,58,.72)" },
+    red_stone: { subtitle: "先祖保佑 · 石盾回响", glyph: "shield", main: "#b83b2c", soft: "#ffe0a3", glow: "rgba(240,120,58,.72)" },
     red_paladin: { subtitle: "圣光誓约 · 舍身庇护", glyph: "heart", main: "#cf9830", soft: "#fff5c5", glow: "rgba(255,215,100,.82)" },
     red_samurai: { subtitle: "刃盾成阵 · 铁壁不移", glyph: "sword", main: "#b5302d", soft: "#ffd9a1", glow: "rgba(255,105,70,.74)" },
     red_guardian: { subtitle: "山岳威压 · 连击破势", glyph: "atk-down", main: "#a64a33", soft: "#ffd59a", glow: "rgba(245,140,75,.72)" },
@@ -92,7 +92,7 @@
         special = pts.map((p, i) =>
           `<span class="fx-rage-stone-rune" ${styleAt(p, `--rage-i:${i};`)}></span>` +
           `<span class="fx-rage-stone-totem" ${styleAt(p, `--rage-i:${i};`)}>${Art.icon("shield", 66)}</span>` +
-          markAt(p, "先祖母庇佑", "stone-tag", i, 0, -108) +
+        markAt(p, "先祖保佑", "stone-tag", i, 0, -108) +
           markAt(p, "反伤 1/0", "stone-sub", i, 0, 96) +
           sparks(p, 5, 78, "stone-dust", 0.4)
         ).join("") + icon(actor, "sparkles", "stone-echo", 0, 40);

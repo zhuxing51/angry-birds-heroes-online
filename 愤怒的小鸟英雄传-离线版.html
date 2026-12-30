@@ -7304,7 +7304,7 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
       name: "石头卫兵",
       role: "减益追击 / 眩晕",
       raw:
-        "石头卫兵·红\n凶猛突袭：2×1/0，目标有减益则→1/3\n蓄力：2×1/2 → 2/0，1/2附加眩晕(1)\n先祖母保佑：目标受击时使攻击者攻↓1/3(3)\n怒：释放[先祖母保佑]目标为2且拥有1/0反伤",
+        "石头卫兵·红\n凶猛突袭：2×1/0，目标有减益则→1/3\n蓄力：2×1/2 → 2/0，1/2附加眩晕(1)\n先祖保佑：目标受击时使攻击者攻↓1/3(3)\n怒：释放[先祖保佑]目标为2且拥有1/0反伤",
       attack: {
         name: "凶猛突袭",
         desc: "依次选择 2 个不同敌方目标，各造成 1×1/0；若该目标原本带有减益，则那一次攻击改为 1/3。",
@@ -7327,20 +7327,20 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
         ]
       },
       skill: {
-        name: "先祖母保佑",
-        desc: "选择一个友方；其受击时使攻击者攻↓1/3，持续 3 回合。",
+        name: "先祖保佑",
+        desc: "选择一个友方，使其获得「先祖保佑」3 回合：其每次受击时使攻击者攻↓1/3，持续 3 回合。",
         targetSteps: ["ally"],
-        execute: [{ type: "status", target: "t0", status: { type: "ward", pct: 1 / 3, turns: 3 }, turns: 2 }]
+        execute: [{ type: "status", target: "t0", status: { type: "ward", pct: 1 / 3, turns: 3 }, turns: 3 }]
       },
       rage: {
-        name: "先祖母保佑·怒",
-        desc: "选择 2 个友方，各获得先祖母保佑，并拥有反伤 1/0。",
+        name: "先祖保佑·怒",
+        desc: "选择 2 个友方，各获得「先祖保佑」3 回合，并拥有反伤 1/0（3 回合）。",
         targetSteps: ["ally", "allyDistinct"],
         execute: [
-          { type: "status", target: "t0", status: { type: "ward", pct: 1 / 3, turns: 3 }, turns: 2 },
-          { type: "status", target: "t0", status: { type: "reflect", hits: 1, profile: [1, 0] }, turns: 2 },
-          { type: "status", target: "t1", status: { type: "ward", pct: 1 / 3, turns: 3 }, turns: 2 },
-          { type: "status", target: "t1", status: { type: "reflect", hits: 1, profile: [1, 0] }, turns: 2 }
+          { type: "status", target: "t0", status: { type: "ward", pct: 1 / 3, turns: 3 }, turns: 3 },
+          { type: "status", target: "t0", status: { type: "reflect", hits: 1, profile: [1, 0] }, turns: 3 },
+          { type: "status", target: "t1", status: { type: "ward", pct: 1 / 3, turns: 3 }, turns: 3 },
+          { type: "status", target: "t1", status: { type: "reflect", hits: 1, profile: [1, 0] }, turns: 3 }
         ]
       }
     },
@@ -8575,13 +8575,13 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
       },
       skill: {
         name: "伏击",
-        desc: "选择一个其他友方；其代替神射手承受攻击伤害，持续 2 回合；期间其每次替神射手承伤后，神射手以普通攻击反击（伤害减半）。",
+        desc: "选择一个其他友方，使其获得「伏击」2 回合：其代替神射手承受攻击伤害；同时只要其受到直接攻击命中（溅射、传导等伤害传递不算），神射手就以普通攻击反击攻击者（伤害减半）。",
         targetSteps: ["allyOther"],
         execute: [{ type: "status", target: "t0", status: { type: "cover", factor: 1 / 2, counterFactor: 1 / 2 }, turns: 2 }]
       },
       rage: {
         name: "伏击·怒",
-        desc: "选择 2 个其他友方；两者都代替神射手承伤 2 回合且不可驱散，并在承伤后触发神射手半伤害的普通反击。",
+        desc: "选择 2 个其他友方；两者都获得「伏击」2 回合且不可驱散：代替神射手承伤，同时只要其受到直接攻击命中（溅射、传导等伤害传递不算），神射手就以半伤害的普通攻击反击攻击者。",
         targetSteps: ["allyOther", "allyOtherDistinct"],
         execute: [
           { type: "status", target: "t0", status: { type: "cover", factor: 1 / 2, counterFactor: 1 / 2 }, turns: 2, undispellable: true },
@@ -8641,6 +8641,7 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
       "神射手齐射·蓄力：先选一个敌方主目标附加追击标记0/4(2)，再把3次各1×1/0的齐射自由分配给敌方小鸟或旗帜；同一目标可分配1–3次（2+1、3+0，甚至3次全打同一目标），目标不足3个时仍打满3次。每次齐射独立结算，目标每被命中一次就单独触发一次追击标记的0/4受击追加；不再是只能选3个不同目标、每个目标各1次。",
       "海狗结伙：结伙是增益（绿色状态，可被驱散增益移除）。选择一个友方；其2回合内每次完成攻击后，由施加结伙的炸弹黑（海狗）追击该次攻击的主目标一次普通攻击（不追其余副目标，不要求目标颜色，每次攻击只触发一次，追击不会递归触发结伙）。来源倒下或不在场时不触发。",
       "手机横屏紧凑牌桌：宽≤1100、高≤650 的横屏手机会铺满一整屏双栏布局，隐藏站点头部与战报侧栏，把双方HUD、三鸟×2行、行动面板压进同一屏；两张三鸟行改为固定三列网格（不再左右滑动），所有6只鸟、结束回合、骰子与四个行动按钮均同屏可见，选目标时目标卡与提示也保持在屏内。竖屏手机会出现「横屏全屏」提示条，点击会先请求全屏并尝试锁定横屏；若手机或应用内浏览器不支持方向锁/不跟随物理旋转，则自动进入网页内强制横屏兜底（把对战页顺时针旋转90°并铺满竖屏物理视口，逻辑上仍为横屏双栏；右下角「退出网页横屏」可还原）。横屏点满怒气的「辣椒技」时，角色大招与职业怒气技两个选项并排紧凑显示，均同屏可见可点，不再被截在下面。首页、选秀与弹层仍可正常滚动。",
+      "本轮三条规则澄清：红石头卫兵技能与怒气技正名为「先祖保佑」「先祖保佑·怒」；友方获得的先祖保佑状态（以及怒气技同时附带的1/0反伤、受击触发的攻↓1/3）均持续3回合。蓝神射手「伏击」选中的友方只要受到直接攻击命中（普攻、蓄力普攻、技能攻击、反击/追击等）就触发神射手以普通攻击反击攻击者（伤害减半），不需要它正在替神射手承伤，原代承伤仍保留；溅射（火花传递）、连环闪电传导等伤害传递不算，即使被选中友方被这次攻击击倒仍视为受到攻击（攻击者未被反伤等先行击倒且游戏未结束）。满血单位也能被治疗：实际回血为0时不显示+0飘字，但仍算受到治疗，满血来源按本次治疗量触发精灵锁链向相连的受伤目标传导；有实际回血量时沿用实际回复量，锁链不会二次递归扩散。",
       "每只鸟阵亡后暂时退场，休整 2 个己方回合，于之后的己方回合满血归来；旗帜归零则立刻结束游戏。",
       "每只鸟造成或受到 1 点伤害，对应队伍各获得 1 点怒气（上限 30）；攻击旗帜或旗帜受到伤害不增加任何一方的怒气。怒气达到 30 可消耗整管怒气使用一次“辣椒”终极技；己方一只鸟阵亡时，怒气减少其生命上限。",
       "双方轮流行动。通常一回合每只存活且未受控的鸟各有一次行动机会；先手玩家的第一回合只能行动 1 只鸟。",
@@ -8730,7 +8731,7 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
     accuracyDown: "命中下降",
     dodgeUp: "闪避提升",
     debuffImmune: "免疫减益",
-    ward: "先祖母保佑",
+    ward: "先祖保佑",
     frostThorns: "严寒障碍",
     sacrifice: "献身",
     cover: "伏击保护",
@@ -8925,7 +8926,7 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
       case "sacrifice":
         return `该鸟受到攻击时，伤害改由「${unitName(state, status.guardId)}」承担；免伤等防御仍按该鸟的状态计算。`;
       case "cover":
-        return `该鸟代替「${unitName(state, status.coverId)}」承受攻击伤害；每次替其承伤后，由神射手以普通攻击反击（伤害 ×${status.counterFactor == null ? 1 / 2 : status.counterFactor}）。`;
+        return `该鸟被神射手「${unitName(state, status.counterId)}」选中：仍代替神射手承受攻击；同时只要该鸟受到直接攻击命中（溅射、传导等伤害传递不算），神射手就以普通攻击反击攻击者（伤害 ×${status.counterFactor == null ? 1 / 2 : status.counterFactor}）。`;
       case "pursuit": {
         const source = status.sourceId && state ? getTarget(state, status.sourceId) : null;
         return `增益「结伙」：${source ? `由「${source.name}」施加` : "由炸弹黑施加"}。携带者每次完成攻击后，${source ? `「${source.name}」` : "炸弹黑"}会追击该次攻击的主目标一次普通攻击；每次攻击只结算一次，不要求目标颜色，也不会由这次追击继续递归触发结伙。来源倒下或不在场时不触发。`;
@@ -10061,13 +10062,17 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
     if (!target || (target.kind !== "bird" && target.kind !== "flag") || !isAlive(target) || !(amount > 0)) return 0;
     let healAmount = Math.floor(amount);
     if (target.kind === "flag") healAmount = Math.max(1, Math.ceil(healAmount / 2));
-    const actual = Math.min(target.maxHp - target.hp, healAmount);
-    if (actual <= 0) return 0;
-    target.hp += actual;
-    emit(state, "heal", { targetId: target.id, amount: actual, label: label || "回复" });
-    log(state, `${target.name} 回复 ${actual} 点生命（${target.hp}/${target.maxHp}）${target.kind === "flag" ? "，旗帜受到的治疗减半" : ""}。`, (source && source.side === 0) || target.side === 0 ? "good" : "info");
+    const actual = Math.max(0, Math.min(target.maxHp - target.hp, healAmount));
+    const healedAny = actual > 0;
+    if (healedAny) target.hp += actual;
+    // 满血也属于“被治疗”：发出 amount 为 0 的治疗事件（UI 不显示 +0 飘字），并允许继续触发精灵锁链。
+    emit(state, "heal", { targetId: target.id, amount: actual, attempted: healAmount, label: label || "回复" });
+    if (healedAny) {
+      log(state, `${target.name} 回复 ${actual} 点生命（${target.hp}/${target.maxHp}）${target.kind === "flag" ? "，旗帜受到的治疗减半" : ""}。`, (source && source.side === 0) || target.side === 0 ? "good" : "info");
+    }
     const options = opts || {};
-    if (!options.noLinks) propagateLinkedHeal(state, target, actual, source, label, options);
+    // 满血时实际回复为 0，但本次治疗量仍会沿锁链分享给需要治疗的相连目标。
+    if (!options.noLinks) propagateLinkedHeal(state, target, healedAny ? actual : healAmount, source, label, options);
     return actual;
   }
 
@@ -10180,7 +10185,7 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
       }
     }
 
-    // 红 · 先祖母保佑：受击时使攻击者攻↓
+    // 红 · 先祖保佑：受击时使攻击者攻↓
     if (actorAlive) {
       snapshot.forEach((s) => {
         if (s.type === "ward") {
@@ -10299,6 +10304,12 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
       );
       emit(state, "redirect", { from: originalTarget.id, to: bearer.id, kind: redirect });
     }
+    // 神射手「伏击」的触发以实际受击者为判断：除了原本替神射手承伤外，
+    // 被伏击选中的友方自己受到任何直接攻击也都成立。先捕获状态：若目标被这次攻击击倒，
+    // 阵亡清理会移除状态，但“受到攻击”仍应触发神射手反击。
+    const ambushStatuses = (bearer && Array.isArray(bearer.statuses) ? bearer.statuses : [])
+      .filter((s) => s.type === "cover" && s.counterId)
+      .slice();
     const attackKind = ctx.isCounter ? "counter" : ctx.isPursuit ? "pursuit" : "attack";
     const actual = loseHp(state, bearer, damage, actor, { kind: ctx.damageKind || attackKind });
     if (actual > 0) {
@@ -10309,33 +10320,44 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
     }
     // 受击触发即便伤害为 0 也会发生（攻击动作已命中）
     onBirdHit(state, bearer, actor, actual, ctx);
+
+    // 蓝 · 神射手「伏击」：被选中的友方只要被一次直接攻击命中（传导、溅射等伤害传递不算），
+    // 就由神射手以普通攻击（伤害减半）反击攻击者；不再要求它正在替神射手承受伤害。
     if (
-      redirect === "cover" &&
-      coverStatus &&
-      isAlive(bearer) &&
-      coverStatus.counterId &&
-      !ctx.isCounter &&
+      !ctx.isChain &&
+      !ctx.isSpread &&
+      !state.over &&
+      (ctx.depth || 0) < 4 &&
       actor &&
       actor.kind === "bird" &&
-      isAlive(actor)
+      isAlive(actor) &&
+      actor.side !== bearer.side &&
+      ambushStatuses.length
     ) {
-      const counterer = getTarget(state, coverStatus.counterId);
-      if (counterer && counterer.kind === "bird" && isAlive(counterer) && (ctx.depth || 0) < 4) {
+      const countered = new Set();
+      for (const cover of ambushStatuses) {
+        if (!isAlive(actor) || state.over) break;
+        if (!cover || !cover.counterId || countered.has(cover.counterId)) continue;
+        const counterer = getTarget(state, cover.counterId);
+        if (!counterer || counterer.kind !== "bird" || !isAlive(counterer)) continue;
+        countered.add(cover.counterId);
         log(state, `${counterer.name} 触发伏击，反击 ${actor.name}（伤害减半）。`, counterer.side === 0 ? "good" : "info");
         emit(state, "counter", { unitId: counterer.id, targetId: actor.id });
         const counterIds = autoAttackTargets(state, counterer, actor.id, attackCountForSpec(classOf(counterer).attack));
-        if (counterIds.length) performForcedAttack(state, counterer, counterIds, {
-          mode: "basic",
-          forceBasic: true,
-          factor: coverStatus.counterFactor == null ? 0.5 : coverStatus.counterFactor,
-          isCounter: true,
-          skipMirrorTrigger: true,
-          skipPursuit: true,
-          skipEnergize: true,
-          skipSuppress: true,
-          rng: ctx.rng,
-          depth: (ctx.depth || 0) + 1
-        });
+        if (counterIds.length) {
+          performForcedAttack(state, counterer, counterIds, {
+            mode: "basic",
+            forceBasic: true,
+            factor: cover.counterFactor == null ? 0.5 : cover.counterFactor,
+            isCounter: true,
+            skipMirrorTrigger: true,
+            skipPursuit: true,
+            skipEnergize: true,
+            skipSuppress: true,
+            rng: ctx.rng,
+            depth: (ctx.depth || 0) + 1
+          });
+        }
       }
     }
     return actual;
@@ -11951,7 +11973,7 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
     "blue_hider", "blue_liar", "blue_treasure", "blue_spy", "blue_rogue", "blue_sharpshooter"
   ];
   const META = {
-    red_stone: { subtitle: "先祖庇佑 · 石盾回响", glyph: "shield", main: "#b83b2c", soft: "#ffe0a3", glow: "rgba(240,120,58,.72)" },
+    red_stone: { subtitle: "先祖保佑 · 石盾回响", glyph: "shield", main: "#b83b2c", soft: "#ffe0a3", glow: "rgba(240,120,58,.72)" },
     red_paladin: { subtitle: "圣光誓约 · 舍身庇护", glyph: "heart", main: "#cf9830", soft: "#fff5c5", glow: "rgba(255,215,100,.82)" },
     red_samurai: { subtitle: "刃盾成阵 · 铁壁不移", glyph: "sword", main: "#b5302d", soft: "#ffd9a1", glow: "rgba(255,105,70,.74)" },
     red_guardian: { subtitle: "山岳威压 · 连击破势", glyph: "atk-down", main: "#a64a33", soft: "#ffd59a", glow: "rgba(245,140,75,.72)" },
@@ -12032,7 +12054,7 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
         special = pts.map((p, i) =>
           `<span class="fx-rage-stone-rune" ${styleAt(p, `--rage-i:${i};`)}></span>` +
           `<span class="fx-rage-stone-totem" ${styleAt(p, `--rage-i:${i};`)}>${Art.icon("shield", 66)}</span>` +
-          markAt(p, "先祖母庇佑", "stone-tag", i, 0, -108) +
+        markAt(p, "先祖保佑", "stone-tag", i, 0, -108) +
           markAt(p, "反伤 1/0", "stone-sub", i, 0, 96) +
           sparks(p, 5, 78, "stone-dust", 0.4)
         ).join("") + icon(actor, "sparkles", "stone-echo", 0, 40);
@@ -12775,7 +12797,8 @@ safe-buffer/index.js:
     "手机横屏紧凑牌桌：横屏且高≤650、宽≤1100的触屏手机进入对战会隐藏页头与战报侧栏，采用左牌桌右行动的整屏双栏；上下两行三鸟强制三列网格、不横向滚动，六只鸟、HUD、骰子、结束回合与行动按钮同屏。竖屏对战顶部出现「横屏全屏」提示条，点击会先尝试 requestFullscreen + screen.orientation.lock('landscape')；若应用内浏览器拒绝方向锁或不跟随物理旋转，就添加 html.force-landscape 把 body 顺时针旋转90°、宽高换成物理视口的高/宽，作为网页内强制横屏兜底（右下角「退出网页横屏」可还原）。getUiRect 会把旋转后的物理坐标转回逻辑横屏坐标，点选、伤害飘字、连线与特效坐标仍对齐；横屏的辣椒技弹层把角色大招与职业怒气技两个选项并排缩小，两个都完整位于390高逻辑视口内可直接点击。首页与选秀在横屏下仍可正常上下滚动。",
     "海狗结伙：结伙是绿色增益状态，记录施加它的炸弹黑（海狗）。携带者每次完成攻击后，由炸弹黑追击该次攻击的主目标一次普通攻击；不要求目标颜色，不追击副目标，一次攻击只触发一次，追击不会递归触发结伙；来源倒下或不在场时不触发。",
     "「命中↓x」与「闪避↑x」按命中判定处理：每次攻击前掷 d6，若点数 ≤（攻击者命中↓＋目标闪避↑）×6（四舍五入，合计上限 90%），整次攻击被闪避，不造成伤害，也不触发受击类效果；多目标攻击的每个目标分别判定一次命中。",
-    "部分长描述按最贴近字面的方式实现：密探「欢乐」是 3 回合共鸣，每回合按敌方全体鸟已损生命总和的 1/6 换算骰子公式后掷骰判定回复，不向上取整、不保底、不计旗帜；祭司「天使的触摸」使目标每次受击时让攻击者回复 1 点；神射手「伏击」的保护与半伤反击只对神射手的被攻击生效。",
+    "部分长描述按最贴近字面的方式实现：密探「欢乐」是 3 回合共鸣，每回合按敌方全体鸟已损生命总和的 1/6 换算骰子公式后掷骰判定回复，不向上取整、不保底、不计旗帜；祭司「天使的触摸」使目标每次受击时让攻击者回复 1 点；神射手「伏击」选中的友方只要受到直接攻击命中（溅射与传导伤害不算）就触发神射手半伤普通反击，替神射手承伤仍有效且不要求必须正在承伤。",
+    "本轮三条规则澄清：红石头卫兵技能与怒气技正名为「先祖保佑」「先祖保佑·怒」，其状态及怒气技附带的反伤均持续3回合；神射手伏击在选中的友方受到直接攻击时即反击（溅射、连环闪电传导不算，致死攻击仍触发），不再只限替神射手承受伤害；满血也能被治疗，实际回血为0时不显示+0飘字但仍发出治疗事件并触发精灵锁链，按本次治疗量（有实际回血时按实际值）向相连的受伤目标传导，且不会二次递归。",
     "视频第二期中的装备系统需要额外的装备牌，而用户提供的 7 张照片只有小鸟面板与 30 张职业牌；按用户最新说明，本阶段暂不实现装备。2v2（双人各控 2 鸟、旗帜 80 血）也未纳入默认对局。",
     "本作是非商业同人改编。规则、职业名称与手写卡面归原视频作者与用户所有；网页中的鸟、旗帜、骰子及界面插画为本页原创 SVG。"
   ];

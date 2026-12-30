@@ -702,7 +702,7 @@ test("己方旗帜可作为友方技能目标：只剩一只友方鸟时，红�
   assert.deepEqual(second.validTargets.map((t) => t.id), ["flag_0"]);
   const targets = completeTargets(state, state.units[0], "rage-class", [state.units[0].id, "flag_0"]);
   action(state, state.units[0], "rage-class", targets, dice(6));
-  assert.ok(state.flags[0].statuses.some((s) => s.type === "ward"), "旗帜可以被附加先祖母保佑");
+  assert.ok(state.flags[0].statuses.some((s) => s.type === "ward"), "旗帜可以被附加先祖保佑");
   assert.ok(state.flags[0].statuses.some((s) => s.type === "reflect"), "旗帜可以被附加反伤");
 });
 
@@ -1719,6 +1719,194 @@ test("30 个职业怒气技都会发出 classRageUltimate 事件，供各自专�
   setActive(plain, 0, 3);
   action(plain, plain.units[0], "attack", [plain.units[3].id], dice(1));
   assert.equal(plain.events.some((e) => e.type === "classRageUltimate"), false, "普通攻击不能误触发怒气技特效");
+});
+
+test("红石头卫兵：技能改名「先祖保佑」，技能与怒气技状态均持续 3 回合", () => {
+  const stoneClass = D.byId.red_stone;
+  assert.equal(stoneClass.skill.name, "先祖保佑");
+  assert.equal(stoneClass.rage.name, "先祖保佑·怒");
+  assert.ok(stoneClass.skill.desc.includes("先祖保佑") && stoneClass.rage.desc.includes("先祖保佑"));
+  assert.equal(E.STATUS_NAMES.ward, "先祖保佑");
+  assert.ok(!JSON.stringify(stoneClass).includes("先祖母"), "旧名称应全部清理");
+
+  const make = () =>
+    game(
+      [
+        { birdId: "red", classId: "red_stone" },
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "white", classId: "white_priest" }
+      ],
+      [
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "black", classId: "black_pirate" },
+        { birdId: "yellow", classId: "yellow_thunder" }
+      ]
+    );
+  const state = make();
+  setActive(state, 0, 3);
+  const stone = state.units[0];
+  const ally = state.units[1];
+  action(state, stone, "skill", [ally.id], dice(6));
+  const ward = ally.statuses.find((s) => s.type === "ward");
+  assert.ok(ward, "石头卫兵技能应给友方附加先祖保佑");
+  assert.equal(E.statusLabel(ward), "先祖保佑");
+  assert.equal(ward.effectTurns, 3);
+  assert.equal(E.statusTurnsLeft(state, ally, ward), 3, "先祖保佑状态本身持续 3 回合");
+  assert.equal(ward.expiresAfter, state.turn + 6, "在自己回合施加的 3 回合状态应在 3 个己方回合后到期");
+
+  setActive(state, 1, 4);
+  const attacker = state.units[3];
+  action(state, attacker, "attack", [ally.id], dice(6));
+  const atkDown = attacker.statuses.find((s) => s.type === "atkDown");
+  assert.ok(atkDown, "先祖保佑受击应让攻击者攻↓");
+  assert.equal(atkDown.pct, 1 / 3);
+  assert.equal(E.statusTurnsLeft(state, attacker, atkDown), 3, "触发的攻↓也持续 3 回合");
+
+  const rageState = make();
+  setActive(rageState, 0, 5);
+  rageState.rage[0] = 30;
+  const rageStone = rageState.units[0];
+  const firstAlly = rageState.units[1];
+  const secondAlly = rageState.units[2];
+  action(rageState, rageStone, "rage-class", [firstAlly.id, secondAlly.id], dice(6));
+  for (const target of [firstAlly, secondAlly]) {
+    const rageWard = target.statuses.find((s) => s.type === "ward");
+    const rageReflect = target.statuses.find((s) => s.type === "reflect");
+    assert.ok(rageWard && rageReflect, "怒气技应同时给予先祖保佑与反伤");
+    assert.equal(E.statusTurnsLeft(rageState, target, rageWard), 3, "怒气技的先祖保佑持续 3 回合");
+    assert.equal(E.statusTurnsLeft(rageState, target, rageReflect), 3, "怒气技同组的反伤也持续 3 回合");
+  }
+});
+
+test("蓝神射手「伏击」：选中的友方受到直接攻击即触发半伤反击，溅射与传导不算", () => {
+  const make = (enemyTeam) =>
+    game(
+      [
+        { birdId: "blue", classId: "blue_sharpshooter" },
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "white", classId: "white_priest" }
+      ],
+      enemyTeam || [
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "black", classId: "black_pirate" },
+        { birdId: "yellow", classId: "yellow_thunder" }
+      ]
+    );
+  const setup = (enemyTeam) => {
+    const state = make(enemyTeam);
+    setActive(state, 0, 3);
+    const [shooter, ally, carrier, attacker] = state.units;
+    action(state, shooter, "skill", [ally.id], dice(6));
+    const cover = ally.statuses.find((s) => s.type === "cover");
+    assert.ok(cover && cover.coverId === shooter.id && cover.counterId === shooter.id);
+    setActive(state, 1, 4);
+    return { state, shooter, ally, carrier, attacker };
+  };
+  const counterDamages = (state) => state.events.filter((e) => e.type === "damage" && e.kind === "counter");
+
+  // 之前只有在“替神射手承伤”的转移路径上才触发；现在直接打被选中的友方也触发。
+  {
+    const { state, shooter, ally, attacker } = setup();
+    action(state, attacker, "attack", [ally.id], dice(1));
+    assert.equal(ally.hp, 10, "直接攻击仍然命中友方本人");
+    const counters = counterDamages(state);
+    assert.equal(counters.length, 2, "神射手以普通齐射反击（2 段）");
+    assert.ok(counters.every((e) => e.sourceId === shooter.id));
+    assert.equal(counters[0].targetId, attacker.id);
+    assert.equal(counters[1].targetId, state.units[4].id);
+    assert.equal(attacker.hp, 11);
+    assert.equal(state.units[4].hp, 9);
+    assert.ok(state.events.some((e) => e.type === "counter" && e.unitId === shooter.id && e.targetId === attacker.id));
+    assert.ok(state.log.some((entry) => entry.text.includes("触发伏击")));
+  }
+
+  // 原有的“替神射手承伤”路径依然保留：攻击神射手会转给被伏击友方并触发反击。
+  {
+    const { state, shooter, ally, attacker } = setup();
+    action(state, attacker, "attack", [shooter.id], dice(1));
+    assert.equal(ally.hp, 10);
+    assert.equal(shooter.hp, 9, "神射手不承受被转移的伤害");
+    assert.ok(state.events.some((e) => e.type === "redirect" && e.from === shooter.id && e.to === ally.id && e.kind === "cover"));
+    assert.equal(counterDamages(state).length, 2);
+  }
+
+  // 被选中的友方受到致命攻击时，“受到攻击”仍然成立，仍能反击攻击者。
+  {
+    const { state, shooter, ally, attacker } = setup();
+    ally.hp = 2;
+    action(state, attacker, "attack", [ally.id], dice(1));
+    assert.equal(ally.down, true);
+    assert.ok(counterDamages(state).some((e) => e.sourceId === shooter.id && e.targetId === attacker.id));
+  }
+
+  // 溅射（幻术大师·火花传递）造成的伤害不算受到攻击，不触发伏击反击。
+  {
+    const { state, shooter, ally, carrier, attacker } = setup([
+      { birdId: "black", classId: "black_pirate" },
+      { birdId: "red", classId: "red_knight" },
+      { birdId: "yellow", classId: "yellow_thunder" }
+    ]);
+    carrier.hp = 6;
+    E.addStatus(state, carrier, { type: "spread", fraction: 1 / 3 }, 3, { actor: shooter, rng: dice(6) });
+    action(state, attacker, "attack", [carrier.id], dice(1));
+    assert.ok(state.events.some((e) => e.type === "damage" && e.kind === "spread" && e.targetId === ally.id), "火花传递应确实打到被伏击友方");
+    assert.equal(counterDamages(state).length, 0, "溅射伤害不算受到攻击");
+  }
+
+  // 传导（巫师·连环闪电）造成的伤害不算；即使传导经过了神射手的伏击转移，也不反击。
+  {
+    const { state, ally, attacker } = setup([
+      { birdId: "yellow", classId: "yellow_wizard" },
+      { birdId: "red", classId: "red_knight" },
+      { birdId: "black", classId: "black_pirate" }
+    ]);
+    const main = state.units[2];
+    action(state, attacker, "attack", [main.id], dice(1));
+    assert.ok(state.events.some((e) => e.type === "damage" && e.targetId === ally.id), "连环闪电的传导确实打到被伏击友方");
+    assert.equal(counterDamages(state).length, 0, "传导伤害不算受到攻击");
+    assert.ok(state.log.some((entry) => entry.text.includes("连锁")));
+  }
+});
+
+test("满血治疗仍算被治疗：不改变满血者的生命，但能触发精灵锁链给相连目标回血", () => {
+  const state = game(
+    [
+      { birdId: "white", classId: "white_oracle" },
+      { birdId: "white", classId: "white_lady" },
+      { birdId: "white", classId: "white_poet" }
+    ],
+    [
+      { birdId: "black", classId: "black_pirate" },
+      { birdId: "black", classId: "black_pirate" },
+      { birdId: "black", classId: "black_pirate" }
+    ]
+  );
+  setActive(state, 0, 3);
+  const oracle = state.units[0];
+  const lady = state.units[1];
+  action(state, oracle, "skill", [lady.id], dice(6));
+  assert.equal(state.links.length, 1);
+
+  // 贵妇“皇家援助”治疗满血祭司：祭司实际+0，但治疗量 2 仍应传给受伤的贵妇。
+  setActive(state, 0, 3);
+  lady.hp = 5;
+  oracle.hp = oracle.maxHp;
+  action(state, lady, "skill", [oracle.id], dice(6));
+  assert.equal(oracle.hp, oracle.maxHp, "满血祭司不会超过上限");
+  assert.equal(lady.hp, 7, "满血治疗仍触发精灵锁链，伤害的贵妇回复 2");
+  const fullHeal = state.events.find((e) => e.type === "heal" && e.targetId === oracle.id);
+  assert.ok(fullHeal, "满血也应发出治疗事件");
+  assert.equal(fullHeal.amount, 0);
+  assert.equal(fullHeal.attempted, 2);
+  assert.ok(state.events.some((e) => e.type === "heal" && e.targetId === lady.id && e.amount === 2));
+
+  // 方向反过来同样成立：满血的贵妇被治疗，受伤的祭司通过锁链回复。
+  setActive(state, 0, 3);
+  oracle.hp = 5;
+  lady.hp = lady.maxHp;
+  action(state, lady, "skill", [lady.id], dice(6));
+  assert.equal(lady.hp, lady.maxHp);
+  assert.equal(oracle.hp, 7, "满血贵妇的治疗也沿锁链传给受伤祭司");
 });
 
 console.log("\n全卡牌烟雾测试与 AI");

@@ -70,7 +70,7 @@
     accuracyDown: "命中下降",
     dodgeUp: "闪避提升",
     debuffImmune: "免疫减益",
-    ward: "先祖母保佑",
+    ward: "先祖保佑",
     frostThorns: "严寒障碍",
     sacrifice: "献身",
     cover: "伏击保护",
@@ -265,7 +265,7 @@
       case "sacrifice":
         return `该鸟受到攻击时，伤害改由「${unitName(state, status.guardId)}」承担；免伤等防御仍按该鸟的状态计算。`;
       case "cover":
-        return `该鸟代替「${unitName(state, status.coverId)}」承受攻击伤害；每次替其承伤后，由神射手以普通攻击反击（伤害 ×${status.counterFactor == null ? 1 / 2 : status.counterFactor}）。`;
+        return `该鸟被神射手「${unitName(state, status.counterId)}」选中：仍代替神射手承受攻击；同时只要该鸟受到直接攻击命中（溅射、传导等伤害传递不算），神射手就以普通攻击反击攻击者（伤害 ×${status.counterFactor == null ? 1 / 2 : status.counterFactor}）。`;
       case "pursuit": {
         const source = status.sourceId && state ? getTarget(state, status.sourceId) : null;
         return `增益「结伙」：${source ? `由「${source.name}」施加` : "由炸弹黑施加"}。携带者每次完成攻击后，${source ? `「${source.name}」` : "炸弹黑"}会追击该次攻击的主目标一次普通攻击；每次攻击只结算一次，不要求目标颜色，也不会由这次追击继续递归触发结伙。来源倒下或不在场时不触发。`;
@@ -1401,13 +1401,17 @@
     if (!target || (target.kind !== "bird" && target.kind !== "flag") || !isAlive(target) || !(amount > 0)) return 0;
     let healAmount = Math.floor(amount);
     if (target.kind === "flag") healAmount = Math.max(1, Math.ceil(healAmount / 2));
-    const actual = Math.min(target.maxHp - target.hp, healAmount);
-    if (actual <= 0) return 0;
-    target.hp += actual;
-    emit(state, "heal", { targetId: target.id, amount: actual, label: label || "回复" });
-    log(state, `${target.name} 回复 ${actual} 点生命（${target.hp}/${target.maxHp}）${target.kind === "flag" ? "，旗帜受到的治疗减半" : ""}。`, (source && source.side === 0) || target.side === 0 ? "good" : "info");
+    const actual = Math.max(0, Math.min(target.maxHp - target.hp, healAmount));
+    const healedAny = actual > 0;
+    if (healedAny) target.hp += actual;
+    // 满血也属于“被治疗”：发出 amount 为 0 的治疗事件（UI 不显示 +0 飘字），并允许继续触发精灵锁链。
+    emit(state, "heal", { targetId: target.id, amount: actual, attempted: healAmount, label: label || "回复" });
+    if (healedAny) {
+      log(state, `${target.name} 回复 ${actual} 点生命（${target.hp}/${target.maxHp}）${target.kind === "flag" ? "，旗帜受到的治疗减半" : ""}。`, (source && source.side === 0) || target.side === 0 ? "good" : "info");
+    }
     const options = opts || {};
-    if (!options.noLinks) propagateLinkedHeal(state, target, actual, source, label, options);
+    // 满血时实际回复为 0，但本次治疗量仍会沿锁链分享给需要治疗的相连目标。
+    if (!options.noLinks) propagateLinkedHeal(state, target, healedAny ? actual : healAmount, source, label, options);
     return actual;
   }
 
@@ -1520,7 +1524,7 @@
       }
     }
 
-    // 红 · 先祖母保佑：受击时使攻击者攻↓
+    // 红 · 先祖保佑：受击时使攻击者攻↓
     if (actorAlive) {
       snapshot.forEach((s) => {
         if (s.type === "ward") {
@@ -1639,6 +1643,12 @@
       );
       emit(state, "redirect", { from: originalTarget.id, to: bearer.id, kind: redirect });
     }
+    // 神射手「伏击」的触发以实际受击者为判断：除了原本替神射手承伤外，
+    // 被伏击选中的友方自己受到任何直接攻击也都成立。先捕获状态：若目标被这次攻击击倒，
+    // 阵亡清理会移除状态，但“受到攻击”仍应触发神射手反击。
+    const ambushStatuses = (bearer && Array.isArray(bearer.statuses) ? bearer.statuses : [])
+      .filter((s) => s.type === "cover" && s.counterId)
+      .slice();
     const attackKind = ctx.isCounter ? "counter" : ctx.isPursuit ? "pursuit" : "attack";
     const actual = loseHp(state, bearer, damage, actor, { kind: ctx.damageKind || attackKind });
     if (actual > 0) {
@@ -1649,33 +1659,44 @@
     }
     // 受击触发即便伤害为 0 也会发生（攻击动作已命中）
     onBirdHit(state, bearer, actor, actual, ctx);
+
+    // 蓝 · 神射手「伏击」：被选中的友方只要被一次直接攻击命中（传导、溅射等伤害传递不算），
+    // 就由神射手以普通攻击（伤害减半）反击攻击者；不再要求它正在替神射手承受伤害。
     if (
-      redirect === "cover" &&
-      coverStatus &&
-      isAlive(bearer) &&
-      coverStatus.counterId &&
-      !ctx.isCounter &&
+      !ctx.isChain &&
+      !ctx.isSpread &&
+      !state.over &&
+      (ctx.depth || 0) < 4 &&
       actor &&
       actor.kind === "bird" &&
-      isAlive(actor)
+      isAlive(actor) &&
+      actor.side !== bearer.side &&
+      ambushStatuses.length
     ) {
-      const counterer = getTarget(state, coverStatus.counterId);
-      if (counterer && counterer.kind === "bird" && isAlive(counterer) && (ctx.depth || 0) < 4) {
+      const countered = new Set();
+      for (const cover of ambushStatuses) {
+        if (!isAlive(actor) || state.over) break;
+        if (!cover || !cover.counterId || countered.has(cover.counterId)) continue;
+        const counterer = getTarget(state, cover.counterId);
+        if (!counterer || counterer.kind !== "bird" || !isAlive(counterer)) continue;
+        countered.add(cover.counterId);
         log(state, `${counterer.name} 触发伏击，反击 ${actor.name}（伤害减半）。`, counterer.side === 0 ? "good" : "info");
         emit(state, "counter", { unitId: counterer.id, targetId: actor.id });
         const counterIds = autoAttackTargets(state, counterer, actor.id, attackCountForSpec(classOf(counterer).attack));
-        if (counterIds.length) performForcedAttack(state, counterer, counterIds, {
-          mode: "basic",
-          forceBasic: true,
-          factor: coverStatus.counterFactor == null ? 0.5 : coverStatus.counterFactor,
-          isCounter: true,
-          skipMirrorTrigger: true,
-          skipPursuit: true,
-          skipEnergize: true,
-          skipSuppress: true,
-          rng: ctx.rng,
-          depth: (ctx.depth || 0) + 1
-        });
+        if (counterIds.length) {
+          performForcedAttack(state, counterer, counterIds, {
+            mode: "basic",
+            forceBasic: true,
+            factor: cover.counterFactor == null ? 0.5 : cover.counterFactor,
+            isCounter: true,
+            skipMirrorTrigger: true,
+            skipPursuit: true,
+            skipEnergize: true,
+            skipSuppress: true,
+            rng: ctx.rng,
+            depth: (ctx.depth || 0) + 1
+          });
+        }
       }
     }
     return actual;
