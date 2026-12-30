@@ -1402,13 +1402,14 @@
     const options = opts || {};
     let healAmount = Math.floor(amount);
     if (target.kind === "flag") {
-      // 旗帜回血必须单独掷 d6：1–3 才通过；通过后的治疗量仍减半（1 点也算一次治疗并要掷骰）。
+      // 旗帜的治疗量减半：把治疗量换算成一半的骰子公式后掷 d6，例如 3→1/3、1→0/3。
+      // 1 点治疗也要掷骰（0/3，掷 1–3 才回 1 点）；不是先判定通过再固定减半。
       const flagRng = typeof options.rng === "function" ? options.rng : Math.random;
-      const flagDie = d6(flagRng);
-      const passed = flagDie <= 3;
-      log(state, `${target.name} 的治疗判定：d6=[${flagDie}]，${passed ? "通过（1–3 回血）" : "未通过（只有 1–3 才回血）"}。`, passed ? "good" : "info");
-      if (!passed) return 0;
-      healAmount = Math.max(1, Math.ceil(healAmount / 2));
+      const halfProfile = damageProfileFromConcrete(healAmount, 1 / 2);
+      const halfRoll = rollProfile(state, halfProfile, flagRng, { label: "旗帜治疗减半", targetId: target.id, rollKind: "statusRoll" });
+      healAmount = halfRoll.total;
+      log(state, `${target.name} 的旗帜治疗减半：${rollText(halfRoll.dice, `${profileText(halfProfile)} → 结果 ${healAmount} 点`)}。`, "info");
+      if (healAmount <= 0) return 0;
     }
     const actual = Math.max(0, Math.min(target.maxHp - target.hp, healAmount));
     const healedAny = actual > 0;
@@ -1438,7 +1439,7 @@
         visited.add(other);
         const unit = getTarget(state, other);
         if (unit && isAlive(unit)) {
-          // 沿链分享到旗帜时仍要经过 healUnitFlat 的旗帜治疗判定与减半。
+          // 沿链分享到旗帜时仍要经过 healUnitFlat 的骰子公式减半。
           const actual = healUnitFlat(state, unit, rolledAmount, source, label || "链接分享", Object.assign({}, opts || {}, { noLinks: true }));
           if (actual > 0) log(state, `精灵锁链：${unit.name} 分享了 ${actual} 点回复。`, "good");
           queue.push(other);

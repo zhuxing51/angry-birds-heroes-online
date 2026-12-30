@@ -132,7 +132,7 @@ def main() -> None:
             """() => { const d = window.__ABH_DEBUG__, E = window.HeroesEngine, s = d.UI.state;
                 s.flags[0].hp = 50;
                 E.addStatus(s, s.flags[0], { type: 'atkDown', pct: 1 / 6 }, 2, { actor: s.units[3], rng: d.UI.rng });
-                // Royal Aid rolls its 2-point heal first (6), then the flag's 1–3 treatment check (1: pass).
+                // Royal Aid rolls its 2-point heal first (6), then the flag's halved heal (2→1/0) rolls its extra d6 (1, still 1 point).
                 d.UI.rng = (() => { const seq = [6, 1]; let i = 0; return () => (seq[Math.min(i++, seq.length - 1)] - 1) / 6 + 0.0001; })();
                 d.renderBattle(); }"""
         )
@@ -173,7 +173,7 @@ def main() -> None:
         assert "只能选择己方小鸟" in page.locator(".targeting-box").inner_text()
         page.keyboard.press("Escape")
 
-        print("DOT/leech UI, flag status + flag as ally target + d6-passed halved healing: OK")
+        print("DOT/leech UI, flag status + flag as ally target + d6-formula halved healing: OK")
         print("console errors:", len(errors))
         assert not errors, errors[:5]
         browser.close()

@@ -159,7 +159,7 @@ def main() -> None:
         floats = page.locator(".float-number.heal").all_inner_texts()
         assert "+2" in floats and "+0" not in floats, floats
 
-        # 4. Flag healing: 1–3 passes the d6 check, 4–6 fails; a passed heal of 3 is still halved to 2.
+        # 4. Flag healing halves via dice formulas: 3→1/3 (1 or2), 1→0/3 (0 or1), and both roll a d6.
         fresh(page, TEAMS_HEAL)
         flag_heal = page.evaluate(
             """() => {
@@ -167,17 +167,23 @@ def main() -> None:
                 const die = (n) => () => (n - 1) / 6 + 0.0001;
                 s.flags[0].hp = 50;
                 const before = s.flags[0].hp;
-                const failed = E.healUnitFlat(s, s.flags[0], 3, s.units[1], '测试治疗', {rng: die(4)});
-                const afterFail = s.flags[0].hp;
-                const passed = E.healUnitFlat(s, s.flags[0], 3, s.units[1], '测试治疗', {rng: die(3)});
-                const afterPass = s.flags[0].hp;
+                const threeLow = E.healUnitFlat(s, s.flags[0], 3, s.units[1], '三点治疗', {rng: die(4)});
+                const afterThreeLow = s.flags[0].hp;
+                const oneLow = E.healUnitFlat(s, s.flags[0], 1, s.units[1], '一点治疗', {rng: die(4)});
+                const afterOneLow = s.flags[0].hp;
+                const oneHigh = E.healUnitFlat(s, s.flags[0], 1, s.units[1], '一点治疗', {rng: die(3)});
+                const afterOneHigh = s.flags[0].hp;
+                const threeHigh = E.healUnitFlat(s, s.flags[0], 3, s.units[1], '三点治疗', {rng: die(1)});
+                const afterThreeHigh = s.flags[0].hp;
                 d.renderBattle();
-                return {before, failed, afterFail, passed, afterPass, log: s.log.slice(-6).map(e => e.text).join('\\n')};
+                return {before, threeLow, afterThreeLow, oneLow, afterOneLow, oneHigh, afterOneHigh, threeHigh, afterThreeHigh, log: s.log.slice(-12).map(e => e.text).join('\\n')};
             }"""
         )
-        assert [flag_heal["before"], flag_heal["failed"], flag_heal["afterFail"], flag_heal["passed"], flag_heal["afterPass"]] == [50, 0, 50, 2, 52], flag_heal
-        assert "d6=[4]" in flag_heal["log"] and "未通过" in flag_heal["log"], flag_heal
-        assert "d6=[3]" in flag_heal["log"] and "通过（1–3 回血）" in flag_heal["log"], flag_heal
+        assert [flag_heal[k] for k in ("before","threeLow","afterThreeLow","oneLow","afterOneLow","oneHigh","afterOneHigh","threeHigh","afterThreeHigh")] == [50, 1, 51, 0, 51, 1, 52, 2, 54], flag_heal
+        assert "1/3 → 结果 1 点" in flag_heal["log"] and "d6=[4]" in flag_heal["log"], flag_heal
+        assert "0/3 → 结果 0 点" in flag_heal["log"], flag_heal
+        assert "0/3 → 结果 1 点" in flag_heal["log"] and "d6=[3]" in flag_heal["log"], flag_heal
+        assert "1/3 → 结果 2 点" in flag_heal["log"], flag_heal
 
         # 5. Berserker rage: self -5 (not lethal), all enemies incl. flag -2, then one charged basic attack.
         fresh(page, TEAMS_BERSERK)
@@ -204,7 +210,7 @@ def main() -> None:
         assert "狂暴·怒" in burst["log"] and "消耗 30 怒气" in burst["log"], burst["log"]
 
         assert not errors, errors[:5]
-        print("rule clarifications UI: 先祖保佑 name + 3回合 chip/detail, 伏击 direct-hit counter, full-health heal +2 link float, no +0; flag heal d6 pass/fail; berserker rage 5/2/charged attack")
+        print("rule clarifications UI: 先祖保佑 name + 3回合 chip/detail, 伏击 direct-hit counter, full-health heal +2 link float, no +0; flag heal dice halving 3→1/3 & 1→0/3; berserker rage 5/2/charged attack")
         print("console errors: 0")
         browser.close()
 

@@ -1006,31 +1006,40 @@ test("女巫吸血是目标持续受伤、女巫同时回复：不详之击不�
   assert.equal(witch.hp, 6);
 });
 
-test("己方旗帜可作为友方技能目标：净化、治疗判定掷 d6（1–3 才回血）且治疗量减半", () => {
+test("己方旗帜可作为友方技能目标：治疗量按骰子公式减半（3→1/3、1→0/3），每次回血都要掷 d6", () => {
   const state = game([{ birdId: "white", classId: "white_lady" }, { birdId: "red", classId: "red_knight" }, { birdId: "white", classId: "white_priest" }]);
   setActive(state, 0, 3);
   const lady = state.units[0];
   const flag = state.flags[0];
+  assert.equal(E.profileText(E.damageProfileFromConcrete(3, 1 / 2)), "1/3", "3 点治疗减半后的骰子公式是 1/3");
+  assert.equal(E.profileText(E.damageProfileFromConcrete(1, 1 / 2)), "0/3", "1 点治疗减半后的骰子公式是 0/3");
   flag.hp = 50;
   E.addStatus(state, flag, { type: "atkDown", pct: 1 / 6 }, 2, { actor: state.units[3], rng: dice(6) });
   const skill = E.getAvailableActions(state, lady.id).find((a) => a.kind === "skill");
   const prompt = E.getTargetPrompt(state, lady, skill.spec, "skill", []);
   assert.ok(prompt.validTargets.some((t) => t.id === flag.id), "友方技能目标应包含己方旗帜");
-  action(state, lady, "skill", [flag.id], dice(6, 1)); // 治疗掷6（2 点），旗帜判定掷1通过 → 减半后回复 1 点
+  action(state, lady, "skill", [flag.id], dice(6, 1)); // 治疗掷6（2 点）→ 旗帜减半为1/0，仍掷骰1并固定回复1点
   assert.equal(flag.statuses.some((s) => s.type === "atkDown"), false);
   assert.equal(flag.hp, 51);
   assert.equal(flag.statuses.length, 0);
-  assert.equal(E.healUnitFlat(state, flag, 3, lady, "测试治疗", { rng: dice(1) }), 2, "3 点治疗判定通过后减半向上取整为 2");
-  assert.equal(flag.hp, 53);
-  assert.equal(E.healUnitFlat(state, flag, 3, lady, "测试治疗", { rng: dice(4) }), 0, "旗帜治疗掷出 4–6 则本次完全不回血");
-  assert.equal(flag.hp, 53);
+  // 3 点治疗的减半公式是 1/3：掷 1–3 回 2 点，掷 4–6 回 1 点（不是“必定回 1 或 2”）。
   for (const die of [1, 2, 3]) {
     flag.hp = 50;
-    assert.equal(E.healUnitFlat(state, flag, 1, lady, "一点治疗", { rng: dice(die) }), 1, `旗帜受到 1 点治疗掷 ${die} 仍应判定并回血 1`);
+    assert.equal(E.healUnitFlat(state, flag, 3, lady, "测试治疗", { rng: dice(die) }), 2, `3 点治疗掷 ${die} 按 1/3 减半回 2 点`);
+    assert.equal(flag.hp, 52);
   }
   for (const die of [4, 5, 6]) {
     flag.hp = 50;
-    assert.equal(E.healUnitFlat(state, flag, 1, lady, "一点治疗", { rng: dice(die) }), 0, `旗帜受到 1 点治疗掷 ${die} 不回血`);
+    assert.equal(E.healUnitFlat(state, flag, 3, lady, "测试治疗", { rng: dice(die) }), 1, `3 点治疗掷 ${die} 按 1/3 减半回 1 点`);
+    assert.equal(flag.hp, 51);
+  }
+  for (const die of [1, 2, 3]) {
+    flag.hp = 50;
+    assert.equal(E.healUnitFlat(state, flag, 1, lady, "一点治疗", { rng: dice(die) }), 1, `1 点治疗按 0/3 掷 ${die} 回 1 点`);
+  }
+  for (const die of [4, 5, 6]) {
+    flag.hp = 50;
+    assert.equal(E.healUnitFlat(state, flag, 1, lady, "一点治疗", { rng: dice(die) }), 0, `1 点治疗按 0/3 掷 ${die} 回 0 点`);
     assert.equal(flag.hp, 50);
   }
 });
@@ -1560,7 +1569,7 @@ test("骗子欢呼·怒：己方全体攻↑1/3；净化并回复己方全体", 
   main.hp = 5;
   other.hp = 7;
   flag.hp = 50;
-  action(state, liar, "rage-class", [], dice(6, 6, 6, 6, 1)); // 4 次回复掷骰后，给旗帜的 1 点治疗判定掷出 1 通过
+  action(state, liar, "rage-class", [], dice(6, 6, 6, 6, 1)); // 4 次回复掷骰后，旗帜的 1 点治疗按 0/3 减半并掷出 1，回 1 点
   const upsOf = (unit) => unit.statuses.filter((s) => s.type === "atkUp");
   [liar, main, other, flag].forEach((unit) => {
     assert.equal(upsOf(unit).length, 1);
@@ -1920,7 +1929,7 @@ test("满血治疗仍算被治疗：不改变满血者的生命，但能触发�
   assert.equal(oracle.hp, 7, "满血贵妇的治疗也沿锁链传给受伤祭司");
 });
 
-test("精灵锁链传导到旗帜时也要掷 d6 判定并减半，判定失败旗帜不回血", () => {
+test("精灵锁链传导到旗帜时也按一半的骰子公式掷 d6：2→1/0、1→0/3", () => {
   const state = game(
     [
       { birdId: "white", classId: "white_oracle" },
@@ -1941,20 +1950,30 @@ test("精灵锁链传导到旗帜时也要掷 d6 判定并减半，判定失败�
   flag.hp = 50;
   oracle.hp = oracle.maxHp;
   // 贵妇治疗满血祭司：治疗掷 6 得 2；满血祭司仍将 2 点治疗量传给相连旗帜；
-  // 旗帜治疗判定掷 1 通过，随后减半向上取整为 1 点。
+  // 旗帜治疗量按 2→1/0 减半为固定 1 点（仍会掷 d6 并写战报）。
   action(state, lady, "skill", [oracle.id], dice(6, 1));
   assert.equal(oracle.hp, oracle.maxHp);
   assert.equal(flag.hp, 51, "传导给旗帜的 2 点治疗量只回复 1 点");
-  assert.ok(state.log.some((entry) => entry.text.includes("治疗判定") && entry.text.includes("通过")));
+  assert.ok(state.log.some((entry) => entry.text.includes("旗帜治疗减半") && entry.text.includes("1/0 → 结果 1 点")));
 
   setActive(state, 0, 3);
   flag.hp = 50;
-  oracle.hp = oracle.maxHp;
-  // 同样的传导，旗帜判定掷 4 失败：即便目标满血的祭司仍会沿链传出治疗量，旗帜也不回血。
+  oracle.hp = oracle.maxHp - 1;
+  // 祭司只缺 1 点：贵妇的 2 点治疗实际只回复 1 点，沿链传导给旗帜的也是 1 点；
+  // 旗帜把 1 点治疗减半为 0/3，掷 d6=3 回 1 点。
+  action(state, lady, "skill", [oracle.id], dice(6, 3));
+  assert.equal(oracle.hp, oracle.maxHp);
+  assert.equal(flag.hp, 51, "传导 1 点给旗帜按 0/3 掷 3，旗帜回 1 点");
+  assert.ok(state.log.some((entry) => entry.text.includes("旗帜治疗减半") && entry.text.includes("0/3 → 结果 1 点")));
+
+  setActive(state, 0, 3);
+  flag.hp = 50;
+  oracle.hp = oracle.maxHp - 1;
+  // 同样的 1 点传导，旗帜按 0/3 掷 d6=4 得 0：本次旗旗不回血。
   action(state, lady, "skill", [oracle.id], dice(6, 4));
   assert.equal(oracle.hp, oracle.maxHp);
-  assert.equal(flag.hp, 50, "旗帜判定失败时传导治疗不生效");
-  assert.ok(state.log.some((entry) => entry.text.includes("治疗判定") && entry.text.includes("未通过")));
+  assert.equal(flag.hp, 50, "旗帜把 1 点治疗减半掷出 0 时不回血");
+  assert.ok(state.log.some((entry) => entry.text.includes("旗帜治疗减半") && entry.text.includes("0/3 → 结果 0 点")));
 });
 
 test("狂暴者「狂暴·怒」：自伤 5 点但至少保留 1 点生命，敌方全体受到 2 点伤害，再对单体进行蓄力普攻", () => {
