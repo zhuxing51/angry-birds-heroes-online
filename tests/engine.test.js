@@ -522,7 +522,7 @@ test("女巫巨大增长：生命上限掷骰提高，回血按当前生命值�
   assert.equal(witch.hp, 7);
 });
 
-test("神射手蓄力齐射：3 次攻击可自由分配并可重复；每次命中都单独触发追击标记", () => {
+test("神射手蓄力齐射：5 次 0/4 齐射可自由分配并可重复；每次命中都单独触发 0/3 追击", () => {
   const make = () =>
     game(
       [
@@ -541,57 +541,65 @@ test("神射手蓄力齐射：3 次攻击可自由分配并可重复；每次命
   const shooter = state.units[0];
   shooter.charged = true;
   const main = state.units[3];
-  // 3 次齐射全打带追击标记的主目标：每次 1 点普攻 + 每次 0/4 掷 1 得 1 点追击伤害。
-  action(state, shooter, "attack", [main.id], dice(1), { allocation: { [main.id]: 3 } });
-  assert.equal(main.hp, 4, "3 点普攻 + 3 次追击各 1 点，共从 10 降到 4");
+  main.hp = 50;
+  main.maxHp = 50;
+  // 5 次齐射全打带追击标记的主目标：每次 0/4 掷 1 得 1 点，另触发一次 0/3 追击掷 1 得 1 点。
+  action(state, shooter, "attack", [main.id], dice(1), { allocation: { [main.id]: 5 } });
+  assert.equal(main.hp, 40, "5 次普攻各 1 点 + 5 次追击各 1 点，共从 50 降到 40");
   assert.equal(state.units[4].hp, 10);
   assert.equal(state.units[5].hp, 10);
   assert.equal(state.flags[1].hp, 60);
-  assert.ok(main.statuses.some((s) => s.type === "followUp"));
+  const mark = main.statuses.find((s) => s.type === "followUp");
+  assert.ok(mark, "主目标获得追击标记");
+  assert.deepEqual([mark.hits, mark.profile[0], mark.profile[1]], [1, 0, 3]);
   assert.equal(shooter.charged, false);
   const followDamage = state.events.filter((e) => e.type === "damage" && e.kind === "followUp" && e.targetId === main.id);
-  assert.equal(followDamage.length, 3, "同一目标被 3 次齐射命中，应分别触发 3 次追击");
-  assert.deepEqual(followDamage.map((e) => e.amount), [1, 1, 1]);
-  assert.equal(state.events.filter((e) => e.type === "damage" && e.kind === "attack" && e.targetId === main.id).length, 3, "3 次普攻伤害独立结算");
+  assert.equal(followDamage.length, 5, "同一目标被 5 次齐射命中，应分别触发 5 次追击");
+  assert.deepEqual(followDamage.map((e) => e.amount), [1, 1, 1, 1, 1]);
+  assert.equal(state.events.filter((e) => e.type === "damage" && e.kind === "attack" && e.targetId === main.id).length, 5, "5 次 0/4 齐射伤害独立结算");
 
-  // 2+1 分配：主目标打 2 次、另一只敌人打 1 次；追击只由带标记的主目标触发 2 次。
+  // 4+1 分配：主目标打 4 次、另一只敌人打 1 次；追击只由带标记的主目标触发 4 次。
   const spread = make();
   setActive(spread, 0, 3);
   const shooter2 = spread.units[0];
   shooter2.charged = true;
   const main2 = spread.units[3];
   const other = spread.units[4];
-  action(spread, shooter2, "attack", [main2.id], dice(1), { allocation: { [main2.id]: 2, [other.id]: 1 } });
-  assert.equal(main2.hp, 6, "主目标 2 次普攻，2 次追击");
+  main2.hp = 50;
+  main2.maxHp = 50;
+  action(spread, shooter2, "attack", [main2.id], dice(1), { allocation: { [main2.id]: 4, [other.id]: 1 } });
+  assert.equal(main2.hp, 42, "主目标 4 次普攻 + 4 次追击");
   assert.equal(other.hp, 9, "另一个目标只受 1 次普攻，不触发不属于它的追击");
   assert.equal(spread.units[5].hp, 10);
   const spreadFollow = spread.events.filter((e) => e.type === "damage" && e.kind === "followUp");
-  assert.equal(spreadFollow.length, 2);
+  assert.equal(spreadFollow.length, 4);
   assert.ok(spreadFollow.every((e) => e.targetId === main2.id));
-  const spreadAttack = spread.events.filter((e) => e.type === "damage" && e.kind === "attack");
-  assert.equal(spreadAttack.length, 3, "2+1 共进行 3 次独立齐射");
+  assert.equal(spread.events.filter((e) => e.type === "damage" && e.kind === "attack").length, 5, "4+1 共进行 5 次独立齐射");
 
-  // 敌方只剩 2 个目标时默认分配仍会打满 3 次（不会像旧规则那样只打 2 次）。
+  // 敌方只剩 2 个目标时默认分配仍会打满 5 次：主目标 4 次、剩余旗帜 1 次。
   const fewer = make();
   setActive(fewer, 0, 3);
   const shooter3 = fewer.units[0];
   shooter3.charged = true;
   const main3 = fewer.units[3];
+  main3.hp = 50;
+  main3.maxHp = 50;
   fewer.units[4].down = true;
   fewer.units[5].down = true;
   action(fewer, shooter3, "attack", [main3.id], dice(1));
-  assert.equal(fewer.events.filter((e) => e.type === "damage" && e.kind === "attack").length, 3, "目标不足 3 个也仍打满 3 次，可重复攻击主目标");
-  assert.equal(fewer.flags[1].hp, 59, "默认分配把其余次数分给另一个现存目标旗帜");
-  assert.equal(main3.hp, 6, "主目标受到 2 次普攻和 2 次追击");
+  assert.equal(fewer.events.filter((e) => e.type === "damage" && e.kind === "attack").length, 5, "目标不足 5 个也仍打满 5 次齐射");
+  assert.equal(fewer.flags[1].hp, 59, "默认分配把其余 1 次分给另一个现存目标旗帜");
+  assert.equal(main3.hp, 42, "主目标受到 4 次普攻和 4 次追击");
+  assert.equal(fewer.events.filter((e) => e.type === "damage" && e.kind === "followUp").length, 4);
 
-  // 分配次数必须正好等于 3；旧的“每个目标最多 1 次”限制已取消。
+  // 分配次数必须正好等于 5；旧的“每个目标最多 1 次”限制已取消。
   const badState = make();
   setActive(badState, 0, 3);
   const unit = badState.units[0];
   unit.charged = true;
   assert.throws(
-    () => action(badState, unit, "attack", [badState.units[3].id], dice(3), { allocation: { [badState.units[3].id]: 2 } }),
-    /恰好分配 3 次/
+    () => action(badState, unit, "attack", [badState.units[3].id], dice(3), { allocation: { [badState.units[3].id]: 4 } }),
+    /恰好分配 5 次/
   );
 
   // 可重复分配不绕过嘲讽：保护性嘲讽目标必须至少进入一次齐射分配。
@@ -602,11 +610,11 @@ test("神射手蓄力齐射：3 次攻击可自由分配并可重复；每次命
   const protectedTarget = taunted.units[4];
   E.addStatus(taunted, protectedTarget, { type: "taunt" }, 2, { actor: protectedTarget, rng: dice(6) });
   assert.throws(
-    () => action(taunted, unit4, "attack", [taunted.units[3].id], dice(1), { allocation: { [taunted.units[3].id]: 3 } }),
+    () => action(taunted, unit4, "attack", [taunted.units[3].id], dice(1), { allocation: { [taunted.units[3].id]: 5 } }),
     /嘲讽/
   );
-  action(taunted, unit4, "attack", [taunted.units[3].id], dice(1), { allocation: { [taunted.units[3].id]: 2, [protectedTarget.id]: 1 } });
-  assert.equal(taunted.events.filter((e) => e.type === "damage" && e.kind === "attack").length, 3);
+  action(taunted, unit4, "attack", [taunted.units[3].id], dice(1), { allocation: { [taunted.units[3].id]: 4, [protectedTarget.id]: 1 } });
+  assert.equal(taunted.events.filter((e) => e.type === "damage" && e.kind === "attack").length, 5);
 });
 
 test("闪避↑/命中↓：攻击前命中判定失败时整次攻击被闪避，不造成伤害", () => {
@@ -649,7 +657,7 @@ test("连环闪电：命中后依次跳转两次，分别使用 1/0 与 0/3 的�
   assert.equal(state.flags[1].hp, 60);
 });
 
-test("幻术大师的火花：目标受到伤害后，将 1/3 传给其阵营其他鸟与旗帜", () => {
+test("幻术大师普攻火花：减半后的传递倍率是 1/6，2 点伤害只换算成 0/2", () => {
   const state = game(
     [
       { birdId: "yellow", classId: "yellow_illusionist" },
@@ -666,13 +674,16 @@ test("幻术大师的火花：目标受到伤害后，将 1/3 传给其阵营其
   const [illusionist, knight] = state.units;
   const [main, otherA, otherB] = state.units.slice(3);
   // 火花 1×2/4 掷 6 -> 2 点；随后骑士剑击 1×5 掷 1 -> 2 点。
-  // 2 点的 1/3 为 0/4（1/3 概率 1 点），后续三个 1 使其各掉 1 血。
+  // 新倍率 1/6：2 点伤害换算为 0/2（d6≤2 才传递 1 点）；后续骰3不通过，其他人不掉血。
   action(state, illusionist, "attack", [main.id], dice(6));
-  action(state, knight, "attack", [main.id], dice(1, 1, 1, 1));
+  const spark = main.statuses.find((s) => s.type === "spread");
+  assert.ok(spark);
+  assert.ok(Math.abs(spark.fraction - 1 / 6) < 1e-9);
+  action(state, knight, "attack", [main.id], dice(1, 3));
   assert.equal(main.hp, 7);
-  assert.equal(otherA.hp, 9);
-  assert.equal(otherB.hp, 7);
-  assert.equal(state.flags[1].hp, 59);
+  assert.equal(otherA.hp, 10);
+  assert.equal(otherB.hp, 8);
+  assert.equal(state.flags[1].hp, 60);
 });
 
 test("己方旗帜可作为友方技能目标：只剩一只友方鸟时，红石头卫兵的怒技仍可选自己与旗帜两个目标", () => {
@@ -1673,9 +1684,9 @@ test("结伙是增益：携带者完成攻击后，施加结伙的炸弹黑追�
   const secondBefore = second.hp;
   const thirdBefore = third.hp;
   action(state, knight, "rage-class", [main.id, second.id, third.id], dice(1));
-  assert.equal(main.hp, mainBefore - 1 - 4, "骑士 1 点 + 海狗 1×3/2 掷 1 的 4 点追击");
-  assert.equal(second.hp, secondBefore - 1, "非主目标只受到骑士的 1 点，不被海狗追击");
-  assert.equal(third.hp, thirdBefore - 1);
+  assert.equal(main.hp, mainBefore - 2 - 4, "骑士新怒气技的 1×1/2 掷 1 得 2 点，再加海狗 1×3/2 掷 1 的 4 点追击");
+  assert.equal(second.hp, secondBefore - 2, "非主目标只受到骑士的 2 点，不被海狗追击");
+  assert.equal(third.hp, thirdBefore - 2);
   const pursuitEvents = state.events.filter((e) => e.type === "pursuit");
   assert.equal(pursuitEvents.length, 1, "一次攻击动作只触发一次结伙追击");
   assert.equal(pursuitEvents[0].unitId, seaDog.id, "追击由施加者炸弹黑发动");
@@ -2035,6 +2046,218 @@ test("狂暴者「狂暴·怒」：自伤 5 点但至少保留 1 点生命，敌
   assert.equal(one.units[0].down, false);
   assert.equal(one.events.some((e) => e.type === "damage" && e.kind === "raw" && e.targetId === one.units[0].id), false);
   assert.equal(one.events.some((e) => e.type === "damage" && e.kind === "attack" && e.sourceId === one.units[0].id), true);
+});
+
+test("红系本轮平衡：怒气守护持续 2 回合，守卫者怒气追加团队免伤，蓄力与群攻公式更新", () => {
+  const make = (classId) =>
+    game(
+      [
+        { birdId: "red", classId },
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "white", classId: "white_priest" }
+      ],
+      [
+        { birdId: "black", classId: "black_pirate" },
+        { birdId: "black", classId: "black_pirate" },
+        { birdId: "black", classId: "black_pirate" }
+      ]
+    );
+
+  const samurai = make("red_samurai");
+  setActive(samurai, 0, 3);
+  samurai.rage[0] = 30;
+  const samuraiUnit = samurai.units[0];
+  action(samurai, samuraiUnit, "rage-class", [samuraiUnit.id], dice(6));
+  const samuraiMain = samuraiUnit.statuses.find((s) => s.type === "mitigation");
+  const samuraiOther = samurai.units[1].statuses.find((s) => s.type === "mitigation");
+  assert.ok(samuraiMain && samuraiOther);
+  assert.equal(E.statusTurnsLeft(samurai, samuraiUnit, samuraiMain), 2, "武士怒气主目标免伤从 1 回合改为 2 回合");
+  assert.equal(E.statusTurnsLeft(samurai, samurai.units[1], samuraiOther), 2, "其余友方的 1/2 免伤也持续 2 回合");
+  assert.equal(E.statusTurnsLeft(samurai, samurai.flags[0], samurai.flags[0].statuses.find((s) => s.type === "mitigation")), 2);
+  assert.ok(Math.abs(samuraiMain.pct - 2 / 3) < 1e-9);
+  assert.ok(Math.abs(samuraiOther.pct - 1 / 2) < 1e-9);
+  assert.equal(samuraiOther.undispellable, true);
+
+  const guardian = make("red_guardian");
+  setActive(guardian, 0, 3);
+  guardian.rage[0] = 30;
+  action(guardian, guardian.units[0], "rage-class", ["u1_0", "u1_1", "u1_2"], dice(1));
+  assert.deepEqual(guardian.units.slice(3).map((u) => u.hp), [8, 8, 8], "守卫者怒气 1×1/2 掷1，每个海盗从10降到8");
+  for (const unit of [...guardian.units.slice(0, 3), guardian.flags[0]]) {
+    const buff = unit.statuses.find((s) => s.type === "mitigation");
+    assert.ok(buff, `${unit.name} 应获得守卫者怒气新增的团队免伤`);
+    assert.ok(Math.abs(buff.pct - 1 / 6) < 1e-9);
+    assert.equal(buff.undispellable, true);
+    assert.equal(E.statusTurnsLeft(guardian, unit, buff), 4);
+  }
+
+  const guardianCharge = make("red_guardian");
+  setActive(guardianCharge, 0, 3);
+  guardianCharge.units[0].charged = true;
+  action(guardianCharge, guardianCharge.units[0], "attack", ["u1_0"], dice(4));
+  assert.equal(guardianCharge.units[3].hp, 7, "守卫者蓄力改为 1×3/0，掷4也固定在 3 点");
+  const guardianRoll = guardianCharge.events.find((e) => e.type === "roll" && e.rollKind === "attack");
+  assert.deepEqual([guardianRoll.base, guardianRoll.bonus], [3, 0]);
+
+  const avenger = make("red_avenger");
+  setActive(avenger, 0, 3);
+  avenger.units[0].charged = true;
+  action(avenger, avenger.units[0], "attack", ["u1_0"], dice(4));
+  assert.equal(avenger.units[3].hp, 7, "复仇者蓄力 1×2/5 掷4，3 点伤害");
+  const avengerRoll = avenger.events.find((e) => e.type === "roll" && e.rollKind === "attack");
+  assert.deepEqual([avengerRoll.base, avengerRoll.bonus, avengerRoll.damage], [2, 5, 3]);
+  const avengerRage = make("red_avenger");
+  setActive(avengerRage, 0, 3);
+  avengerRage.rage[0] = 30;
+  action(avengerRage, avengerRage.units[0], "rage-class", [avengerRage.units[1].id], dice(6));
+  const protectedAlly = avengerRage.units[1];
+  const rageTaunt = protectedAlly.statuses.find((s) => s.type === "taunt");
+  const rageMitigation = protectedAlly.statuses.find((s) => s.type === "mitigation");
+  const rageCounter = protectedAlly.statuses.find((s) => s.type === "counter");
+  assert.equal(E.statusTurnsLeft(avengerRage, protectedAlly, rageTaunt), 2);
+  assert.equal(E.statusTurnsLeft(avengerRage, protectedAlly, rageMitigation), 2);
+  assert.equal(E.statusTurnsLeft(avengerRage, protectedAlly, rageCounter), 1);
+  assert.equal(rageTaunt.undispellable, true);
+  assert.equal(rageMitigation.undispellable, true);
+
+  const knight = make("red_knight");
+  setActive(knight, 0, 3);
+  knight.units[0].charged = true;
+  action(knight, knight.units[0], "attack", ["u1_0"], dice(1));
+  assert.equal(knight.units[3].hp, 6, "骑士蓄力改为 1×3/1，掷1得 4 点");
+  const knightRoll = knight.events.find((e) => e.type === "roll" && e.rollKind === "attack");
+  assert.deepEqual([knightRoll.base, knightRoll.bonus, knightRoll.damage], [3, 1, 4]);
+  assert.equal(E.statusTurnsLeft(knight, knight.units[3], knight.units[3].statuses.find((s) => s.type === "taunt")), 3);
+  assert.deepEqual(D.byId.red_knight.rage.execute[0].profile, [1, 2], "骑士怒气每段从 1×1/0 改为 1×1/2");
+});
+
+test("白系本轮平衡：贵妇蓄力附带治疗、诗人怒气净化、女巫吸血改 2×1/0 与 2 次 0/4、祭司受击回血改 0/4", () => {
+  const make = (classId) =>
+    game(
+      [
+        { birdId: "white", classId },
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "white", classId: "white_priest" }
+      ],
+      [
+        { birdId: "black", classId: "black_pirate" },
+        { birdId: "black", classId: "black_pirate" },
+        { birdId: "black", classId: "black_pirate" }
+      ]
+    );
+
+  const lady = make("white_lady");
+  setActive(lady, 0, 3);
+  lady.units[0].hp = 5;
+  lady.units[1].hp = 10;
+  lady.units[2].hp = 5;
+  lady.units[0].charged = true;
+  action(lady, lady.units[0], "attack", ["u1_0"], dice(1, 1));
+  assert.equal(lady.units[3].hp, 7, "贵妇蓄力 1×2/4 掷1得 3 点伤害");
+  assert.equal(lady.units[1].hp, 11, "最高生命友方（骑士）先获得 1 点治疗");
+  assert.ok(lady.units[1].statuses.some((s) => s.type === "taunt" && s.undispellable));
+  assert.ok(lady.events.some((e) => e.type === "heal" && e.targetId === "u0_1" && e.amount === 1));
+
+  const poet = make("white_poet");
+  setActive(poet, 0, 3);
+  E.addStatus(poet, poet.units[1], { type: "atkDown", pct: 1 / 6 }, 2, { actor: poet.units[3], rng: dice(6) });
+  E.addStatus(poet, poet.units[2], { type: "dot", hits: 1, profile: [1, 0] }, 2, { actor: poet.units[3], rng: dice(6) });
+  poet.rage[0] = 30;
+  action(poet, poet.units[0], "rage-class", [], dice(1));
+  assert.equal(poet.units[1].statuses.some((s) => s.type === "atkDown"), false, "诗人怒气新增净化应去掉攻↓");
+  assert.equal(poet.units[2].statuses.some((s) => s.type === "dot"), false, "诗人怒气新增净化应去掉持续伤害");
+  for (const unit of [...poet.units.slice(0, 3), poet.flags[0]]) {
+    assert.ok(unit.statuses.some((s) => s.type === "regen" && s.undispellable));
+    assert.ok(unit.statuses.some((s) => s.type === "debuffImmune" && s.undispellable));
+  }
+
+  const witch = make("white_witch");
+  setActive(witch, 0, 3);
+  witch.units[0].hp = 5;
+  witch.units[0].charged = true;
+  action(witch, witch.units[0], "attack", ["u1_0", "u1_1"], dice(1, 1));
+  assert.deepEqual([witch.units[3].hp, witch.units[4].hp], [9, 9], "女巫蓄力改 2×1/0：各打 1 点");
+  const witchLeech = witch.units[3].statuses.find((s) => s.type === "leech");
+  assert.deepEqual([witchLeech.hits, ...witchLeech.profile], [2, 0, 4]);
+  assert.equal(witch.units[4].statuses.some((s) => s.type === "leech"), false, "吸血仍只附加给主目标");
+  E.endTurn(witch, dice(1, 6));
+  assert.equal(witch.units[3].hp, 8, "2 次 0/4 吸血掷 1、6 → 1+0 点伤害");
+  assert.equal(witch.units[0].hp, 6, "女巫回复实际 1 点生命");
+
+  const oracle = make("white_oracle");
+  setActive(oracle, 0, 3);
+  action(oracle, oracle.units[0], "attack", ["u1_0", "u1_1"], dice(6, 6));
+  for (const target of [oracle.units[3], oracle.units[4]]) {
+    const mark = target.statuses.find((s) => s.type === "hitHeal");
+    assert.ok(mark, "祭司攻击应给两个目标挂受击回血标记");
+    assert.deepEqual(mark.profile, [0, 4]);
+  }
+  setActive(oracle, 0, 3);
+  oracle.units[1].hp = 5;
+  action(oracle, oracle.units[1], "attack", ["u1_0"], dice(1, 1));
+  assert.equal(oracle.units[1].hp, 6, "新标记是回复 0/4：攻击者掷1回复 1 点");
+});
+
+test("宝藏猎手本轮平衡：回退蓄力成功但目标没有蓄力时施加「焦躁」，目标无法再蓄力", () => {
+  const make = () =>
+    game(
+      [
+        { birdId: "blue", classId: "blue_treasure" },
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "white", classId: "white_priest" }
+      ],
+      [
+        { birdId: "red", classId: "red_knight" },
+        { birdId: "black", classId: "black_pirate" },
+        { birdId: "yellow", classId: "yellow_thunder" }
+      ]
+    );
+
+  // 普通攻击的 1/3 概率成功，目标没有蓄力 → 焦躁 2 回合。
+  const state = make();
+  setActive(state, 0, 3);
+  action(state, state.units[0], "attack", ["u1_0"], dice(1));
+  const target = state.units[3];
+  assert.equal(target.charged, false);
+  const impatient = target.statuses.find((s) => s.type === "impatient");
+  assert.ok(impatient, "成功回退但未蓄力应获得焦躁");
+  assert.equal(E.statusLabel(impatient), "焦躁");
+  assert.match(E.statusDescription(impatient, state, target), /无法使用「蓄力」行动/);
+  assert.equal(E.statusTurnsLeft(state, target, impatient), 2);
+  assert.equal(E.isDebuffStatus(impatient, target), true);
+  setActive(state, 1, 4);
+  const actions = E.getAvailableActions(state, target.id);
+  assert.equal(actions.find((a) => a.kind === "attack").enabled, true, "焦躁不等于眩晕，仍可普攻/用技能");
+  const chargeUp = actions.find((a) => a.kind === "chargeUp");
+  assert.equal(chargeUp.enabled, false);
+  assert.match(chargeUp.reason, /焦躁/);
+  assert.throws(() => action(state, target, "chargeUp", [], dice(6)), /焦躁/);
+
+  // 判定失败（掷4）：既不回退蓄力，也不施加焦躁。
+  const failed = make();
+  setActive(failed, 0, 3);
+  failed.units[3].charged = true;
+  action(failed, failed.units[0], "attack", ["u1_0"], dice(4));
+  assert.equal(failed.units[3].charged, true, "1/3 概率未命中时，目标已有蓄力不被取消");
+  assert.equal(failed.units[3].statuses.some((s) => s.type === "impatient"), false);
+
+  // 判定成功且目标已经蓄力：只取消蓄力，不施加焦躁。
+  const charged = make();
+  setActive(charged, 0, 3);
+  charged.units[3].charged = true;
+  action(charged, charged.units[0], "attack", ["u1_0"], dice(1));
+  assert.equal(charged.units[3].charged, false);
+  assert.equal(charged.units[3].statuses.some((s) => s.type === "impatient"), false);
+
+  // 蓄力攻击：必定回退；目标并未蓄力 → 焦躁 3 回合。
+  const powered = make();
+  setActive(powered, 0, 3);
+  powered.units[0].charged = true;
+  action(powered, powered.units[0], "attack", ["u1_0"], dice(6));
+  const poweredStatus = powered.units[3].statuses.find((s) => s.type === "impatient");
+  assert.ok(poweredStatus, "蓄力版对未蓄力目标也应施加焦躁");
+  assert.equal(E.statusTurnsLeft(powered, powered.units[3], poweredStatus), 3);
+  assert.equal(powered.units[3].hp, 9, "宝藏在蓄力攻击中造成 1×3/0 的 3 点伤害");
 });
 
 console.log("\n全卡牌烟雾测试与 AI");

@@ -39,6 +39,7 @@
     "stun",
     "freeze",
     "accuracyDown",
+    "impatient",
     "spread",
     "followUp",
     "hitHeal",
@@ -79,6 +80,7 @@
     energize: "充能",
     reflectDebuff: "碰不得",
     suppress: "火力压制",
+    impatient: "焦躁",
     maxHpBoost: "生命上限提升",
     resonance: "欢乐共鸣",
     damageAura: "治愈光环",
@@ -254,6 +256,8 @@
         return `该鸟因攻击受到伤害时，把该次伤害的 ${pctText(status.fraction)} 传给己方全体其他鸟与旗帜。`;
       case "accuracyDown":
         return `攻击前命中判定降低 ${pct}：掷 d6，点数 ≤ 命中↓与对方闪避↑合计×6 时整次攻击被闪避。`;
+      case "impatient":
+        return "持有期间无法使用「蓄力」行动；已经蓄好的力不会被取消，仍可释放蓄力普攻。";
       case "dodgeUp":
         return `被攻击时闪避率提高 ${pct}：攻击方掷 d6，点数 ≤ 命中↓与闪避↑合计×6 时整次攻击被闪避。`;
       case "debuffImmune":
@@ -965,8 +969,8 @@
         desc: "消耗这只鸟本回合的行动。下一次普通攻击自动改用蓄力版本；阵亡时失去蓄力。",
         targetSteps: [],
         spec: null,
-        enabled: baseOk && !unit.charged,
-        reason: !baseOk ? reason : unit.charged ? "已经蓄力，下一次普通攻击会自动释放" : ""
+        enabled: baseOk && !unit.charged && !hasStatus(unit, "impatient"),
+        reason: !baseOk ? reason : unit.charged ? "已经蓄力，下一次普通攻击会自动释放" : hasStatus(unit, "impatient") ? "处于「焦躁」：无法蓄力" : ""
       },
       {
         kind: "ultimate-bird",
@@ -2223,6 +2227,12 @@
               target.charged = false;
               log(state, `${actor.name} 回退了 ${target.name} 的蓄力。`, actor.side === 0 ? "good" : "info");
               emit(state, "uncharge", { targetId: target.id });
+            } else if (step.ifNoCharge && step.ifNoCharge.status) {
+              const penalty = step.ifNoCharge;
+              const added = addStatus(state, target, penalty.status, penalty.turns == null ? 2 : penalty.turns, ctx, { source: actor });
+              if (added) {
+                log(state, `${target.name} 并未蓄力；${actor.name} 使其获得「${statusLabel(added)}」，持续 ${penalty.turns == null ? 2 : penalty.turns} 回合。`, actor.side === 0 ? "good" : "info");
+              }
             }
           });
           break;

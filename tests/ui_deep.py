@@ -134,6 +134,7 @@ def main() -> None:
                 s.units[0].charged = true; s.actionsThisTurn = 0;
                 s.units.forEach(u => { u.acted = false; });
                 d.UI.selectedUnitId = s.units[0].id;
+                d.UI.rng = () => 0; // deterministic d6=1 for 0/4 volleys and 0/3 follow-ups
                 d.renderBattle();
             }"""
         )
@@ -148,12 +149,12 @@ def main() -> None:
         main_id = page.evaluate("window.__ABH_DEBUG__.UI.allocation.mainId")
         page.locator(f"[data-alloc-id='{main_id}'][data-alloc-step='-1']").click()
         page.locator("[data-alloc-id='flag_1'][data-alloc-step='1']").click()
-        assert "3" in page.locator(".alloc-total").inner_text()
+        assert "5" in page.locator(".alloc-total").inner_text()
         page.locator("[data-alloc-confirm]").click()
         page.wait_for_selector("#allocation-modal", state="hidden")
         page.wait_for_timeout(400)
         flag_hp = page.evaluate("window.__ABH_DEBUG__.UI.state.flags[1].hp")
-        assert flag_hp == 59, flag_hp
+        assert flag_hp == 58, flag_hp
         page.screenshot(path=str(OUT / "20-after-allocation.png"))
 
         # Mobile layout checks
