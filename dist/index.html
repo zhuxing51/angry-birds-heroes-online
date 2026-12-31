@@ -7043,6 +7043,7 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
           <p>赊来一岁欢《愤怒的小鸟英雄传自制桌游》两期视频及用户提供的 7 张卡牌照片。本页为非商业同人改编，鸟与旗帜插画为本页原创 SVG。</p>
         </div>
         <div class="source-links">
+          <a href="balance-history.html" data-home-balance-history>平衡性调整历史 ↗</a>
           <a href="https://www.bilibili.com/video/BV1iiCtzeEJu" target="_blank" rel="noreferrer">基础规则视频 ↗</a>
           <a href="https://www.bilibili.com/video/BV1DaU8zkEoK" target="_blank" rel="noreferrer">扩展玩法视频 ↗</a>
         </div>
@@ -8768,12 +8769,14 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
 
   function decorateHomeLink() {
     if (typeof document === "undefined") return;
-    const link = document.querySelector("[data-balance-link]");
-    if (!link) return;
     if (root.__ABH_OFFLINE_FILE__) {
-      link.hidden = true;
+      document.querySelectorAll("[data-balance-link], [data-home-balance-history]").forEach((item) => {
+        item.hidden = true;
+      });
       return;
     }
+    const link = document.querySelector("[data-balance-link]");
+    if (!link) return;
     const label = link.querySelector("[data-balance-label]") || link;
     const count = countOverrides(readOverrides());
     label.textContent = count ? `数值调校 · 已启用 ${count} 项` : "数值调校";
@@ -15677,7 +15680,7 @@ safe-buffer/index.js:
     const body = tab === "base" ? `<ol class="rule-list">${baseLi}</ol>` : tab === "expansion" ? `<ol class="rule-list">${expLi}</ol>` : `<ol class="rule-list rule-note-list">${noteLi}</ol>`;
     const diaryLinks = window.__ABH_OFFLINE_FILE__
       ? ""
-      : `改动记录和实现细节在独立页面：<a href="dev-diary.html" data-open-dev-diary>开发日记 ↗</a> · <a href="dev-diary-balance.html" data-open-balance-diary>平衡性调整日记 ↗</a>`;
+      : `规则错误的往期修正与界面实现记录：<a href="dev-diary.html" data-open-dev-diary>开发日记 ↗</a> · 正式数值/机制调整：<a href="balance-history.html" data-open-balance-history>平衡性调整历史 ↗</a>`;
     showModalRoot(
       `<div class="modal-content">` +
       `<div class="rule-hero"><span class="eyebrow">${Art.icon("book", 14)} 规则速查</span><h2 id="modal-title">三分钟看懂，然后上桌。</h2><p>先选三只鸟，再让每只鸟每回合动一次。普攻打敌人或旗帜，技能帮己方；先敲掉对方旗帜的获胜。</p></div>` +

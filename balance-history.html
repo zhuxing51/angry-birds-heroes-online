@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>平衡性调整历史 · 愤怒的小鸟英雄传</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/diary.css">
+  <style>
+    .release-meta { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0 18px; }
+    .release-date { font-weight:800; color:#605647; background:#efe4cc; border-radius:999px; padding:4px 12px; font-size:13px; }
+    .release-tag { font-weight:800; color:#743914; background:#ffd591; border-radius:999px; padding:4px 12px; font-size:13px; }
+    .release-summary { margin:0 0 8px!important; padding:12px 14px; background:#fff4d4; border:1px solid #e6c56c; border-radius:12px; }
+    .history-group { margin:24px 0 6px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:#fffefa; }
+    .history-group h3 { margin:0 0 8px; display:flex; align-items:center; gap:8px; }
+    .history-group .color-dot { width:11px; height:11px; border-radius:50%; display:inline-block; }
+    .color-red { background:#c23a2e; } .color-yellow { background:#d99a13; } .color-white { background:#887e6d; }
+    .color-black { background:#34302c; } .color-blue { background:#277ba8; }
+    .change-class { margin:12px 0; }
+    .change-class h4 { margin:0 0 3px; font-size:15px; }
+    .change-class h4 code { margin-left:6px; font-size:11px; font-weight:400; color:#817664; background:#f4ecd9; }
+    .change-class ul { margin:3px 0 0; }
+    .history-empty { color:#817664; font-size:14px; }
+    .history-footnote { margin-top:28px; padding-top:14px; border-top:1px dashed var(--line); color:#786f60; font-size:13px; }
+  </style>
+</head>
+<body>
+  <header class="diary-top">
+    <div class="diary-top-inner">
+      <div class="diary-eyebrow">BALANCE HISTORY · 正式记录</div>
+      <h1>平衡性调整历史</h1>
+      <p>按版本记录正式版真正改变卡牌数值或机制的平衡调整；此前开发日记里的规则修正属于 bug fix，不列入本页。</p>
+    </div>
+  </header>
+  <nav class="diary-nav" aria-label="开发记录导航">
+    <a href="index.html">← 返回游戏</a>
+    <a href="dev-diary.html">开发日记</a>
+    <a href="balance-history.html" class="is-active">平衡性调整历史</a>
+    <span class="note">规则速查见游戏内「规则」</span>
+  </nav>
+  <main class="diary-main">
+    <article class="diary-article" id="balance-history-root"></article>
+  </main>
+  <footer class="diary-footer">本页按版本持续记录正式平衡性调整；卡牌最终效果以游戏内图鉴和状态详情为准。</footer>
+  <script src="js/balance-history.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const root = document.getElementById("balance-history-root");
+      const history = window.ABH_BALANCE_HISTORY || [];
+      const esc = (value) => String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      if (!history.length) {
+        root.innerHTML = '<h1>平衡性调整历史</h1><p class="history-empty">暂无正式平衡性调整记录。</p>';
+        return;
+      }
+      root.innerHTML = history.map((entry) => {
+        const groups = (entry.groups || []).map((group) => {
+          const changes = (group.changes || []).map((change) =>
+            '<div class="change-class"><h4>' + esc(change.name) + ' <code>' + esc(change.classId) + '</code></h4><ul>' +
+            (change.items || []).map((item) => '<li>' + esc(item) + '</li>').join("") + '</ul></div>'
+          ).join("");
+          return group.changes && group.changes.length
+            ? '<section class="history-group"><h3><span class="color-dot color-' + esc(group.color) + '"></span>' + esc(group.label) + '</h3>' + changes + '</section>'
+            : "";
+        }).join("");
+        return '<h1>' + esc(entry.title) + '</h1>' +
+          '<div class="release-meta"><span class="release-date">' + esc(entry.date) + '</span><span class="release-tag">' + esc(entry.tag) + '</span></div>' +
+          '<p class="release-summary">' + esc(entry.summary) + '</p>' + groups;
+      }).join('<hr style="margin:34px 0 10px;border:0;border-top:1px solid rgba(29,25,21,.18)">') +
+        '<p class="history-footnote">这是平衡性调整历史的首期记录。以后每次正式平衡调整都会按相同格式追加到本页；本站的数值调校工作台只影响本机试调，不会写入正式历史。</p>';
+    })();
+  </script>
+</body>
+</html>

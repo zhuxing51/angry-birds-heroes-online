@@ -72,7 +72,7 @@ KEEP_PREVIEWS = {
     "balance-editor.png",
     "rules-concise.png",
     "dev-diary.png",
-    "balance-diary.png",
+    "balance-history.png",
     "codex-sharpshooter-synced.png",
     "portrait-landscape-tip.png",
 }

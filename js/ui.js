@@ -2746,7 +2746,7 @@
     const body = tab === "base" ? `<ol class="rule-list">${baseLi}</ol>` : tab === "expansion" ? `<ol class="rule-list">${expLi}</ol>` : `<ol class="rule-list rule-note-list">${noteLi}</ol>`;
     const diaryLinks = window.__ABH_OFFLINE_FILE__
       ? ""
-      : `改动记录和实现细节在独立页面：<a href="dev-diary.html" data-open-dev-diary>开发日记 ↗</a> · <a href="dev-diary-balance.html" data-open-balance-diary>平衡性调整日记 ↗</a>`;
+      : `规则错误的往期修正与界面实现记录：<a href="dev-diary.html" data-open-dev-diary>开发日记 ↗</a> · 正式数值/机制调整：<a href="balance-history.html" data-open-balance-history>平衡性调整历史 ↗</a>`;
     showModalRoot(
       `<div class="modal-content">` +
       `<div class="rule-hero"><span class="eyebrow">${Art.icon("book", 14)} 规则速查</span><h2 id="modal-title">三分钟看懂，然后上桌。</h2><p>先选三只鸟，再让每只鸟每回合动一次。普攻打敌人或旗帜，技能帮己方；先敲掉对方旗帜的获胜。</p></div>` +

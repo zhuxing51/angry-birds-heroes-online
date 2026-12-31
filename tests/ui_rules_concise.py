@@ -1,4 +1,4 @@
-"""Browser regression: concise rules, no video portals, diary split, and synced codex descriptions."""
+"""Browser regression: concise rules, no video portals, bug-fix diary vs balance history, and synced codex descriptions."""
 import os
 from pathlib import Path
 
@@ -22,6 +22,8 @@ def main() -> None:
             lambda msg: errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else None,
         )
         page.goto(BASE, wait_until="networkidle")
+        assert page.locator("a[data-home-balance-history]").get_attribute("href") == "balance-history.html"
+        assert page.locator("a[data-home-balance-history]").is_visible()
         page.locator("[data-open-rules]").first.click()
         page.wait_for_selector("#modal-root:not([hidden]) .rule-hero")
 
@@ -31,7 +33,7 @@ def main() -> None:
         assert page.locator("#modal-root .rule-source-row").count() == 0
         assert page.locator('#modal-root a[href*="bilibili"], #modal-root a[href*="b23.tv"]').count() == 0
         assert page.locator("#modal-root a[data-open-dev-diary]").get_attribute("href") == "dev-diary.html"
-        assert page.locator("#modal-root a[data-open-balance-diary]").get_attribute("href") == "dev-diary-balance.html"
+        assert page.locator("#modal-root a[data-open-balance-history]").get_attribute("href") == "balance-history.html"
         page.screenshot(path=str(OUT / "rules-concise.png"))
 
         page.locator("[data-rules-tab='expansion']").click()
@@ -45,16 +47,21 @@ def main() -> None:
         page.goto(BASE + "dev-diary.html", wait_until="networkidle")
         diary = page.locator("body").inner_text()
         assert "开发日记" in diary and "界面与表现" in diary and "跨设备联机对战" in diary
+        assert "往期规则错误修正（bug fix，非平衡性调整）" in diary and "海狗" in diary
         assert "2026-12 正式平衡调整" not in diary
         page.screenshot(path=str(OUT / "dev-diary.png"))
 
-        page.goto(BASE + "dev-diary-balance.html", wait_until="networkidle")
-        balance_diary = page.locator("body").inner_text()
-        assert "平衡性调整日记" in balance_diary and "海狗" in balance_diary
-        assert "本期最新正式数值平衡调整不收录在本页" in balance_diary
-        assert "2026-12 正式平衡调整" not in balance_diary
-        assert "武士「防御队行·怒」" not in balance_diary, "本期最新平衡调整不应写进日记"
-        page.screenshot(path=str(OUT / "balance-diary.png"))
+        page.goto(BASE + "balance-history.html", wait_until="networkidle")
+        balance_history = page.locator("body").inner_text()
+        assert "2026-12 平衡调整" in balance_history and "首期记录 · 当前版本" in balance_history
+        assert "2026-12-31" in balance_history and "焦躁" in balance_history and "5 次各 1×0/4" in balance_history
+        assert "往期规则错误修正" not in balance_history
+        assert page.locator(".change-class").count() == 11
+        assert page.locator(".history-group").count() == 4
+        assert page.evaluate("window.ABH_BALANCE_HISTORY.length") >= 1
+        assert page.evaluate("window.ABH_BALANCE_HISTORY[0].id") == "2026-12"
+        assert "本期最新正式数值平衡调整不收录" not in balance_history
+        page.screenshot(path=str(OUT / "balance-history.png"))
 
         # Codex detail against the real rendered page: the old 3-volley description must be gone.
         page.goto(BASE, wait_until="networkidle")
@@ -68,7 +75,7 @@ def main() -> None:
         page.screenshot(path=str(OUT / "codex-sharpshooter-synced.png"))
 
         assert not errors, errors[:5]
-        print("concise rules: no video portals, base/expansion/notes short; dev diary + balance diary separate; shooter description synced")
+        print("concise rules: no video portals, base/expansion/notes short; bug-fix dev diary + current balance history; home/rules entries; shooter description synced")
         print("console errors: 0")
         browser.close()
 

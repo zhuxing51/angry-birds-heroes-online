@@ -113,12 +113,14 @@
 
   function decorateHomeLink() {
     if (typeof document === "undefined") return;
-    const link = document.querySelector("[data-balance-link]");
-    if (!link) return;
     if (root.__ABH_OFFLINE_FILE__) {
-      link.hidden = true;
+      document.querySelectorAll("[data-balance-link], [data-home-balance-history]").forEach((item) => {
+        item.hidden = true;
+      });
       return;
     }
+    const link = document.querySelector("[data-balance-link]");
+    if (!link) return;
     const label = link.querySelector("[data-balance-label]") || link;
     const count = countOverrides(readOverrides());
     label.textContent = count ? `数值调校 · 已启用 ${count} 项` : "数值调校";
