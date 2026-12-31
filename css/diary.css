@@ -1,0 +1,27 @@
+:root { color-scheme: light; --ink:#1d1915; --paper:#f7f0dd; --card:#fffdf5; --line:rgba(29,25,21,.18); --red:#b73328; --red-dark:#8e2119; --gold:#f0a928; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:var(--paper); font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.75; }
+a { color:var(--red-dark); }
+.diary-top { background:#1d1915; color:#fff8e7; padding:20px clamp(16px,4vw,48px); }
+.diary-top-inner { max-width:1040px; margin:0 auto; }
+.diary-eyebrow { color:#ffc86b; font-size:12px; letter-spacing:.16em; font-weight:800; }
+.diary-top h1 { margin:4px 0 6px; font-size:clamp(26px,4vw,40px); line-height:1.2; }
+.diary-top p { margin:0; max-width:780px; color:#e8dcc1; font-size:14px; }
+.diary-nav { max-width:1040px; margin:0 auto; padding:11px clamp(16px,4vw,48px); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.diary-nav a, .diary-nav span { border:1px solid rgba(29,25,21,.24); border-radius:999px; padding:6px 14px; text-decoration:none; color:var(--ink); font-size:13px; font-weight:800; background:#fffaf0; }
+.diary-nav .is-active { background:var(--ink); color:#fff8e7; border-color:var(--ink); }
+.diary-nav .spacer { flex:1; }
+.diary-nav .note { border:0; background:transparent; color:#756b5a; font-weight:600; padding-left:0; }
+.diary-main { max-width:1040px; margin:0 auto; padding:12px clamp(16px,4vw,48px) 56px; }
+.diary-article { background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:clamp(18px,3vw,36px); box-shadow:0 12px 38px rgba(70,52,27,.08); }
+.diary-article h1 { margin:0 0 8px; font-size:30px; line-height:1.25; }
+.diary-article h1 + p { color:#766c5d; }
+.diary-article h2 { margin:32px 0 8px; padding-top:16px; border-top:1px solid var(--line); font-size:20px; }
+.diary-article h3 { margin:20px 0 6px; font-size:17px; }
+.diary-article p { margin:8px 0; }
+.diary-article ul { margin:8px 0 12px; padding-left:1.45em; }
+.diary-article li { margin:5px 0; }
+.diary-article code { background:#f1e6cb; border-radius:4px; padding:1px 5px; font-family:Consolas,"Courier New",monospace; font-size:.92em; }
+.diary-article strong { color:#3d2c18; }
+.diary-footer { max-width:1040px; margin:0 auto; padding:0 clamp(16px,4vw,48px) 36px; color:#786f60; font-size:12px; }
+@media (max-width:620px) { .diary-nav { gap:6px; } .diary-nav a,.diary-nav span { padding:5px 10px; font-size:12px; } .diary-nav .note { width:100%; } .diary-article { padding:16px; } }

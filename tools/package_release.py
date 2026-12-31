@@ -70,6 +70,10 @@ KEEP_PREVIEWS = {
     "landscape-targeting.png",
     "landscape-ultimate-choice.png",
     "balance-editor.png",
+    "rules-concise.png",
+    "dev-diary.png",
+    "balance-diary.png",
+    "codex-sharpshooter-synced.png",
     "portrait-landscape-tip.png",
 }
 

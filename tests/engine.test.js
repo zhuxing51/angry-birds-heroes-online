@@ -2260,6 +2260,32 @@ test("宝藏猎手本轮平衡：回退蓄力成功但目标没有蓄力时施�
   assert.equal(powered.units[3].hp, 9, "宝藏在蓄力攻击中造成 1×3/0 的 3 点伤害");
 });
 
+test("2026-12 正式平衡后的关键职业说明与数值同步", () => {
+  const desc = (id, action) => D.byId[id][action].desc;
+  assert.match(desc("red_samurai", "rage"), /均持续 2 回合/);
+  assert.match(desc("red_guardian", "charge"), /1×3\/0/);
+  assert.match(desc("red_guardian", "rage"), /1×1\/2/);
+  assert.match(desc("red_guardian", "rage"), /免伤 1\/6.*4 回合.*不可驱散/);
+  assert.match(desc("red_avenger", "charge"), /1×2\/5/);
+  assert.match(desc("red_avenger", "rage"), /均持续 2 回合/);
+  assert.match(desc("red_knight", "charge"), /1×3\/1/);
+  assert.match(desc("red_knight", "rage"), /1×1\/2/);
+  assert.match(desc("yellow_illusionist", "attack"), /1\/6/);
+  assert.match(desc("white_witch", "charge"), /2×1\/0/);
+  assert.match(desc("white_witch", "charge"), /2 次 0\/4/);
+  assert.match(desc("white_lady", "charge"), /1×2\/4/);
+  assert.match(desc("white_lady", "charge"), /回复 1 点生命/);
+  assert.match(desc("white_poet", "rage"), /净化己方全体/);
+  assert.match(desc("white_oracle", "attack"), /回复 0\/4 点生命/);
+  assert.match(desc("blue_treasure", "attack"), /焦躁.*2 回合/);
+  assert.match(desc("blue_treasure", "charge"), /焦躁.*3 回合/);
+  assert.match(desc("blue_sharpshooter", "attack"), /0\/3/);
+  assert.match(desc("blue_sharpshooter", "charge"), /5 次各 1×0\/4/);
+  assert.match(desc("blue_sharpshooter", "charge"), /0\/3/);
+  assert.ok(!desc("blue_sharpshooter", "charge").includes("3 次各 1×1/0"), "神射手蓄力旧说明不应残留");
+  assert.ok(!desc("red_guardian", "charge").includes("1×2/2"), "守卫者蓄力旧说明不应残留");
+});
+
 console.log("\n全卡牌烟雾测试与 AI");
 
 test("30 个职业 × 各类行动均能通过引擎结算（含蓄力、怒气技、角色大招）", () => {
