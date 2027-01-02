@@ -78,6 +78,8 @@ KEEP_PREVIEWS = {
     "mobile-result-forced-landscape.png",
     "mobile-pass-landscape.png",
     "mobile-pass-portrait.png",
+    "ult-preview-low-rage.png",
+    "ult-preview-mobile-landscape.png",
     "portrait-landscape-tip.png",
 }
 

@@ -3312,6 +3312,25 @@ button.vital-pill,
   color: #74540d;
 }
 
+.ult-option.is-preview {
+  cursor: default;
+}
+
+.ult-option.is-preview:hover {
+  transform: none;
+  box-shadow: 0 5px 0 #090b0b;
+}
+
+.ult-option.is-preview .ult-pick {
+  color: #6d604f;
+}
+
+.ult-preview-actions {
+  flex: 0 0 auto;
+  padding: 0 24px 22px;
+  text-align: center;
+}
+
 /* 齐射分配 */
 .allocation-panel {
   width: min(650px, 100%);

@@ -3324,6 +3324,25 @@ button.vital-pill,
   color: #74540d;
 }
 
+.ult-option.is-preview {
+  cursor: default;
+}
+
+.ult-option.is-preview:hover {
+  transform: none;
+  box-shadow: 0 5px 0 #090b0b;
+}
+
+.ult-option.is-preview .ult-pick {
+  color: #6d604f;
+}
+
+.ult-preview-actions {
+  flex: 0 0 auto;
+  padding: 0 24px 22px;
+  text-align: center;
+}
+
 /* 齐射分配 */
 .allocation-panel {
   width: min(650px, 100%);
@@ -14576,8 +14595,8 @@ safe-buffer/index.js:
         `<span class="action-ico">${Art.icon("bolt", 16)}</span><span class="action-text"><strong>${chargeUp.enabled ? "蓄力" : "已蓄力"}</strong><small>${chargeUp.enabled ? "花一回合，强化下次普攻" : "下次普攻自动释放"}</small></span></button>`;
     }
     buttons +=
-      `<button class="action-btn action-ult" type="button" data-action-kind="ultimate" data-desc="${canUlt ? "消耗当前全部 30 点怒气，选择这只鸟的角色大招或职业怒气技。两者二选一，均消耗本鸟本次行动。" : "怒气满 30 才能使用辣椒技。造成或受到伤害都会积攒怒气。"}" ${canUlt ? "" : "disabled"}>` +
-      `<span class="action-ico">${Art.icon("flame", 17)}</span><span class="action-text"><strong>辣椒技 · ${canUlt ? "二选一" : "尚未成熟"}</strong><small>${canUlt ? "30 怒气 · 角色大招 / 职业怒气技" : `还差 ${E.RAGE_MAX - rage} 点怒气`}</small></span></button>`;
+      `<button class="action-btn action-ult" type="button" data-action-kind="ultimate" data-desc="${canUlt ? "消耗当前全部 30 点怒气，选择这只鸟的角色大招或职业怒气技。两者二选一，均消耗本鸟本次行动。" : "怒气未满时点击查看这只鸟的角色大招与职业怒气技；只预览，不消耗怒气或行动。怒气满 30 点后可以选用。"}">` +
+      `<span class="action-ico">${Art.icon("flame", 17)}</span><span class="action-text"><strong>${canUlt ? "辣椒技 · 二选一" : "查看怒气技"}</strong><small>${canUlt ? "30 怒气 · 角色大招 / 职业怒气技" : `还差 ${E.RAGE_MAX - rage} 点怒气 · 点击预览`}</small></span></button>`;
     const vitals = [];
     vitals.push(`<span class="vital-pill">${Art.icon("heart", 13)} ${unit.hp}/${unit.maxHp}</span>`);
     vitals.push(`<span class="vital-pill">${esc(bird.name)} · ${esc(cls.name)}</span>`);
@@ -14591,7 +14610,7 @@ safe-buffer/index.js:
       `</div>` +
       `<div class="action-vitals">${vitals.join("")}</div>` +
       `<div class="action-buttons">${buttons}</div>` +
-      `<div class="action-help" id="action-help">先选行动，再看提示选目标。<strong>普攻</strong>可以打鸟或旗帜；<strong>技能</strong>只帮己方；蓄力和辣椒技都会消耗这只鸟本回合的行动。牌面的 <strong>N×B/C</strong> 是非单体攻击：要提前依次选择 N 个不同目标，再逐个结算。</div>`;
+      `<div class="action-help" id="action-help">先选行动，再看提示选目标。<strong>普攻</strong>可以打鸟或旗帜；<strong>技能</strong>只帮己方；蓄力和辣椒技都会消耗这只鸟本回合的行动。怒气未满时点「查看怒气技」只查看，不消耗行动。牌面的 <strong>N×B/C</strong> 是非单体攻击：要提前依次选择 N 个不同目标，再逐个结算。</div>`;
   }
 
   /* ───────────────────────────── 骰子、战报、飘字 ───────────────────────────── */
@@ -15222,20 +15241,24 @@ safe-buffer/index.js:
   function beginAction(kind) {
     const state = UI.state;
     if (!state || state.over || !UI.selectedUnitId || UI.aiThinking || !isHumanSide(state.activeSide)) return;
+    const unitId = UI.selectedUnitId;
+    if (kind === "ultimate") {
+      const unit = state.units.find((u) => u.id === unitId);
+      if (!unit) return;
+      if (state.rage[unit.side] < E.RAGE_MAX) {
+        // 怒气不足也能查看两种怒气技；这只是预览，不消耗怒气、行动或发送联机意图。
+        openUltModal(unitId, { preview: true });
+        return;
+      }
+    }
     if (UI.mode === "online" && UI.online && UI.online.busy) {
       toast("已发送操作，等待房主结算并同步最新战局…");
       return;
     }
-    const unitId = UI.selectedUnitId;
     if (kind === "ultimate") {
       const unit = state.units.find((u) => u.id === unitId);
       if (!unit || !E.canUnitAct(state, unit)) {
         toast("这只鸟本回合无法再行动。");
-        return;
-      }
-      if (state.rage[unit.side] < E.RAGE_MAX) {
-        toast(`怒气还差 ${E.RAGE_MAX - state.rage[unit.side]} 点，辣椒尚未成熟。`);
-        playSound("click");
         return;
       }
       openUltModal(unitId);
@@ -15348,24 +15371,41 @@ safe-buffer/index.js:
     maybeScheduleAI();
   }
 
-  function openUltModal(unitId) {
+  function openUltModal(unitId, options) {
     const state = UI.state;
     const unit = state.units.find((u) => u.id === unitId);
     if (!unit) return;
     const actions = E.getAvailableActions(state, unitId);
     const birdUlt = actions.find((a) => a.kind === "ultimate-bird");
     const classRage = actions.find((a) => a.kind === "rage-class");
-    if (!birdUlt || !classRage || !birdUlt.enabled || !classRage.enabled) {
+    const preview = !!(options && options.preview);
+    if (!birdUlt || !classRage) return;
+    if (!preview && (!birdUlt.enabled || !classRage.enabled)) {
       toast("怒气不足 30，或这只鸟本回合无法行动。");
       return;
     }
     UI.ultUnitId = unitId;
+    const rageNow = state.rage[unit.side];
+    const missing = Math.max(0, E.RAGE_MAX - rageNow);
+    const optionTag = (kind, icon, label) =>
+      `<span class="ult-tag">${Art.icon(icon, 13)} ${esc(label)}</span>`;
+    const packUltOption = (tag, title, desc, pick) =>
+      `${tag}<h3>${esc(title)}</h3><p>${esc(desc)}</p><span class="ult-pick">${esc(pick)}</span>`;
+    const option = (kind, tag, title, desc) =>
+      (preview
+        ? `<div class="ult-option${kind === "rage-class" ? " class-rage" : ""} is-preview">${packUltOption(tag, title, desc, "仅预览 · 怒气满后可选")}</div>`
+        : `<button class="ult-option${kind === "rage-class" ? " class-rage" : ""}" type="button" data-ult-kind="${kind}">${packUltOption(tag, title, desc, "选择这个辣椒技 →")}</button>`);
+    const header = preview
+      ? `<div class="ult-top"><span class="eyebrow">怒气技预览 · 怒气 ${rageNow}/${E.RAGE_MAX}</span><h2 id="ult-title">看看这两招，<br>怒气满了再选。</h2><p>${esc(unit.name)} · ${esc(unit.className)}。现在只是查看：还差 ${missing} 点怒气，不会消耗怒气或本回合行动。</p></div>`
+      : `<div class="ult-top"><span class="eyebrow">消耗 30 点怒气 · 辣椒成熟</span><h2 id="ult-title">选一种辣椒技，<br>把怒气一次烧完。</h2><p>${esc(unit.name)} · ${esc(unit.className)}。下面两个选择二选一，使用后都会消耗这只鸟本回合的行动与全部 30 点怒气。</p></div>`;
     $("#ult-content").innerHTML =
-      `<div class="ult-top"><span class="eyebrow">消耗 30 点怒气 · 辣椒成熟</span><h2 id="ult-title">选一种辣椒技，<br>把怒气一次烧完。</h2><p>${esc(unit.name)} · ${esc(unit.className)}。下面两个选择二选一，使用后都会消耗这只鸟本回合的行动与全部 30 点怒气。</p></div>` +
+      header +
       `<div class="ult-options">` +
-      `<button class="ult-option" type="button" data-ult-kind="ultimate-bird"><span class="ult-tag">${Art.icon("crown", 13)} 角色大招 · ${esc(D.birdsById[unit.birdId].name)}</span><h3>${esc(birdUlt.name)}</h3><p>${esc(birdUlt.desc)}</p><span class="ult-pick">选择这个辣椒技 →</span></button>` +
-      `<button class="ult-option class-rage" type="button" data-ult-kind="rage-class"><span class="ult-tag">${Art.icon("flame", 13)} 职业怒气技 · ${esc(unit.className)}</span><h3>${esc(classRage.name)}</h3><p>${esc(classRage.desc)}</p><span class="ult-pick">选择这个辣椒技 →</span></button>` +
-      `</div>`;
+      option("ultimate-bird", optionTag("ultimate-bird", "crown", `角色大招 · ${D.birdsById[unit.birdId].name}`), birdUlt.name, birdUlt.desc) +
+      option("rage-class", optionTag("rage-class", "flame", `职业怒气技 · ${unit.className}`), classRage.name, classRage.desc) +
+      `</div>` +
+      (preview ? `<div class="ult-preview-actions"><button class="btn btn-yellow btn-sm" type="button" data-close-ult>知道了</button></div>` : "");
+    $("#ult-modal .ult-panel").classList.toggle("is-preview", preview);
     $("#ult-modal").hidden = false;
     syncBodyLock();
     playSound("click");
