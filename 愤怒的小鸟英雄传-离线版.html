@@ -3467,6 +3467,9 @@ button.vital-pill,
 
 /* 过屏、结算 */
 .pass-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   width: min(480px, 100%);
   padding: 0;
   overflow: hidden;
@@ -3474,7 +3477,15 @@ button.vital-pill,
   background: linear-gradient(160deg, #fff7e6 0%, #f6e3bd 100%);
 }
 
+.pass-panel > #pass-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .pass-art {
+  flex: 0 0 auto;
   display: grid;
   place-items: center;
   height: 180px;
@@ -3493,7 +3504,16 @@ button.vital-pill,
 }
 
 .pass-body {
-  padding: 23px 25px 25px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 23px 25px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pass-actions {
+  flex: 0 0 auto;
+  padding: 4px 25px 25px;
 }
 
 .pass-body h2 {
@@ -3513,6 +3533,9 @@ button.vital-pill,
 }
 
 .result-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   width: min(590px, 100%);
   padding: 0;
   overflow: hidden;
@@ -3520,7 +3543,15 @@ button.vital-pill,
   background: #fff8e9;
 }
 
+.result-panel > #result-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .result-top {
+  flex: 0 0 auto;
   position: relative;
   padding: 30px 26px 22px;
   background:
@@ -3600,7 +3631,20 @@ button.vital-pill,
 }
 
 .result-body {
-  padding: 19px 25px 25px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 19px 25px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.result-actions {
+  flex: 0 0 auto;
+  padding: 4px 25px 25px;
+}
+
+.result-actions .modal-actions {
+  margin-top: 0;
 }
 
 .result-score {
@@ -13965,8 +14009,8 @@ safe-buffer/index.js:
     $("#pass-content").innerHTML =
       `<div class="pass-art">${Art.birdSvg("blue")}</div>` +
       `<div class="pass-body"><span class="eyebrow">双人同屏 · 轮流整备</span><h2 id="pass-title">把屏幕交给玩家二</h2>` +
-      `<p>玩家一已经藏好了自己的三鸟阵容。请玩家二接手，抽职业牌、选三只鸟，然后由玩家一先手开打。</p>` +
-      `<button class="btn btn-primary btn-lg" type="button" data-pass-next>玩家二准备好了 <span>→</span></button></div>`;
+      `<p>玩家一已经藏好了自己的三鸟阵容。请玩家二接手，抽职业牌、选三只鸟，然后由玩家一先手开打。</p></div>` +
+      `<div class="pass-actions"><button class="btn btn-primary btn-lg" type="button" data-pass-next>玩家二准备好了 <span>→</span></button></div>`;
     $("#pass-modal").hidden = false;
     syncBodyLock();
   }
@@ -15636,6 +15680,8 @@ safe-buffer/index.js:
       `<div class="result-score"><div><span>${esc(shortSide(0))}旗帜</span><strong>${state.flags[0].hp} / ${state.flags[0].maxHp}</strong></div><div class="vs">VS</div><div><span>${esc(shortSide(1))}旗帜</span><strong>${state.flags[1].hp} / ${state.flags[1].maxHp}</strong></div></div>` +
       `<p class="modal-lead" style="text-align:center;margin-bottom:6px">${esc(sideTitle(0))}阵容</p><div class="result-lineup">${lineup(0)}</div>` +
       `<p class="modal-lead" style="text-align:center;margin-bottom:6px">${esc(sideTitle(1))}阵容</p><div class="result-lineup">${lineup(1)}</div>` +
+      `</div>` +
+      `<div class="result-actions">` +
       (online
         ? `<div class="modal-actions" style="justify-content:center"><button class="btn btn-primary btn-lg" type="button" data-result-home>离开房间并返回首页</button></div><p class="result-online-note">本房间对局已结束；再约一局请回到首页创建新房间。</p>`
         : `<div class="modal-actions" style="justify-content:center"><button class="btn btn-ghost" type="button" data-result-home>返回首页</button><button class="btn btn-primary btn-lg" type="button" data-result-replay>再战一局 <span>→</span></button></div>`) +

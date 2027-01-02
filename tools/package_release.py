@@ -74,6 +74,10 @@ KEEP_PREVIEWS = {
     "dev-diary.png",
     "balance-history.png",
     "codex-sharpshooter-synced.png",
+    "mobile-result-landscape.png",
+    "mobile-result-forced-landscape.png",
+    "mobile-pass-landscape.png",
+    "mobile-pass-portrait.png",
     "portrait-landscape-tip.png",
 }
 

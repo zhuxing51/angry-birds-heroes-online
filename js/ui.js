@@ -1047,8 +1047,8 @@
     $("#pass-content").innerHTML =
       `<div class="pass-art">${Art.birdSvg("blue")}</div>` +
       `<div class="pass-body"><span class="eyebrow">双人同屏 · 轮流整备</span><h2 id="pass-title">把屏幕交给玩家二</h2>` +
-      `<p>玩家一已经藏好了自己的三鸟阵容。请玩家二接手，抽职业牌、选三只鸟，然后由玩家一先手开打。</p>` +
-      `<button class="btn btn-primary btn-lg" type="button" data-pass-next>玩家二准备好了 <span>→</span></button></div>`;
+      `<p>玩家一已经藏好了自己的三鸟阵容。请玩家二接手，抽职业牌、选三只鸟，然后由玩家一先手开打。</p></div>` +
+      `<div class="pass-actions"><button class="btn btn-primary btn-lg" type="button" data-pass-next>玩家二准备好了 <span>→</span></button></div>`;
     $("#pass-modal").hidden = false;
     syncBodyLock();
   }
@@ -2718,6 +2718,8 @@
       `<div class="result-score"><div><span>${esc(shortSide(0))}旗帜</span><strong>${state.flags[0].hp} / ${state.flags[0].maxHp}</strong></div><div class="vs">VS</div><div><span>${esc(shortSide(1))}旗帜</span><strong>${state.flags[1].hp} / ${state.flags[1].maxHp}</strong></div></div>` +
       `<p class="modal-lead" style="text-align:center;margin-bottom:6px">${esc(sideTitle(0))}阵容</p><div class="result-lineup">${lineup(0)}</div>` +
       `<p class="modal-lead" style="text-align:center;margin-bottom:6px">${esc(sideTitle(1))}阵容</p><div class="result-lineup">${lineup(1)}</div>` +
+      `</div>` +
+      `<div class="result-actions">` +
       (online
         ? `<div class="modal-actions" style="justify-content:center"><button class="btn btn-primary btn-lg" type="button" data-result-home>离开房间并返回首页</button></div><p class="result-online-note">本房间对局已结束；再约一局请回到首页创建新房间。</p>`
         : `<div class="modal-actions" style="justify-content:center"><button class="btn btn-ghost" type="button" data-result-home>返回首页</button><button class="btn btn-primary btn-lg" type="button" data-result-replay>再战一局 <span>→</span></button></div>`) +

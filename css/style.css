@@ -3455,6 +3455,9 @@ button.vital-pill,
 
 /* 过屏、结算 */
 .pass-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   width: min(480px, 100%);
   padding: 0;
   overflow: hidden;
@@ -3462,7 +3465,15 @@ button.vital-pill,
   background: linear-gradient(160deg, #fff7e6 0%, #f6e3bd 100%);
 }
 
+.pass-panel > #pass-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .pass-art {
+  flex: 0 0 auto;
   display: grid;
   place-items: center;
   height: 180px;
@@ -3481,7 +3492,16 @@ button.vital-pill,
 }
 
 .pass-body {
-  padding: 23px 25px 25px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 23px 25px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pass-actions {
+  flex: 0 0 auto;
+  padding: 4px 25px 25px;
 }
 
 .pass-body h2 {
@@ -3501,6 +3521,9 @@ button.vital-pill,
 }
 
 .result-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   width: min(590px, 100%);
   padding: 0;
   overflow: hidden;
@@ -3508,7 +3531,15 @@ button.vital-pill,
   background: #fff8e9;
 }
 
+.result-panel > #result-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .result-top {
+  flex: 0 0 auto;
   position: relative;
   padding: 30px 26px 22px;
   background:
@@ -3588,7 +3619,20 @@ button.vital-pill,
 }
 
 .result-body {
-  padding: 19px 25px 25px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 19px 25px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.result-actions {
+  flex: 0 0 auto;
+  padding: 4px 25px 25px;
+}
+
+.result-actions .modal-actions {
+  margin-top: 0;
 }
 
 .result-score {
