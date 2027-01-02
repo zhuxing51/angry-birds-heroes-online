@@ -33,6 +33,7 @@ def main() -> None:
         page.goto(target.as_uri(), wait_until="load")
         page.wait_for_selector("#hero-visual .hero-bird-main svg")
         assert page.locator("[data-home-balance-history]").is_hidden(), "offline single-file has no balance-history page; its home entry must stay hidden"
+        assert page.locator(".home-footer").is_hidden(), "offline single-file hides the whole history footer when its only link is unavailable"
         page.locator("#btn-start-online").click()
         page.wait_for_selector(".toast")
         assert "离线单文件" in page.locator(".toast").last.inner_text()

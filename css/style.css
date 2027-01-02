@@ -946,25 +946,12 @@ svg {
 
 .home-footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 24px;
   width: min(1280px, 100%);
   margin: 0 auto;
   padding: 25px clamp(20px, 4vw, 42px) 38px;
   border-top: 1.5px solid rgba(29, 25, 21, 0.22);
-}
-
-.home-footer strong {
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.home-footer p {
-  max-width: 690px;
-  margin: 5px 0 0;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.75;
 }
 
 .source-links {

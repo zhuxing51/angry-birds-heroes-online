@@ -957,25 +957,12 @@ svg {
 
 .home-footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 24px;
   width: min(1280px, 100%);
   margin: 0 auto;
   padding: 25px clamp(20px, 4vw, 42px) 38px;
   border-top: 1.5px solid rgba(29, 25, 21, 0.22);
-}
-
-.home-footer strong {
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.home-footer p {
-  max-width: 690px;
-  margin: 5px 0 0;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.75;
 }
 
 .source-links {
@@ -7038,14 +7025,8 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
       </div>
 
       <footer class="home-footer">
-        <div>
-          <strong>规则与手写卡面来源</strong>
-          <p>赊来一岁欢《愤怒的小鸟英雄传自制桌游》两期视频及用户提供的 7 张卡牌照片。本页为非商业同人改编，鸟与旗帜插画为本页原创 SVG。</p>
-        </div>
         <div class="source-links">
           <a href="balance-history.html" data-home-balance-history>平衡性调整历史 ↗</a>
-          <a href="https://www.bilibili.com/video/BV1iiCtzeEJu" target="_blank" rel="noreferrer">基础规则视频 ↗</a>
-          <a href="https://www.bilibili.com/video/BV1DaU8zkEoK" target="_blank" rel="noreferrer">扩展玩法视频 ↗</a>
         </div>
       </footer>
     </section>
@@ -8773,6 +8754,8 @@ html.force-landscape .ult-panel .modal-close svg { width: 14px; height: 14px; }
       document.querySelectorAll("[data-balance-link], [data-home-balance-history]").forEach((item) => {
         item.hidden = true;
       });
+      const footer = document.querySelector(".home-footer");
+      if (footer) footer.hidden = true;
       return;
     }
     const link = document.querySelector("[data-balance-link]");

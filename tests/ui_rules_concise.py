@@ -22,6 +22,13 @@ def main() -> None:
             lambda msg: errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else None,
         )
         page.goto(BASE, wait_until="networkidle")
+        footer = page.locator(".home-footer")
+        footer_text = footer.inner_text()
+        assert footer.locator("a").count() == 1
+        assert "平衡性调整历史" in footer_text
+        for removed in ("规则与手写卡面来源", "基础规则视频", "扩展玩法视频", "赊来一岁欢", "非商业同人改编"):
+            assert removed not in footer_text, removed
+        assert page.locator('a[href*="bilibili"], a[href*="b23.tv"]').count() == 0
         assert page.locator("a[data-home-balance-history]").get_attribute("href") == "balance-history.html"
         assert page.locator("a[data-home-balance-history]").is_visible()
         page.locator("[data-open-rules]").first.click()
@@ -75,7 +82,7 @@ def main() -> None:
         page.screenshot(path=str(OUT / "codex-sharpshooter-synced.png"))
 
         assert not errors, errors[:5]
-        print("concise rules: no video portals, base/expansion/notes short; bug-fix dev diary + current balance history; home/rules entries; shooter description synced")
+        print("concise rules: no video portals, base/expansion/notes short; homepage footer keeps only balance-history entry; bug-fix dev diary + current balance history; rules entries; shooter description synced")
         print("console errors: 0")
         browser.close()
 

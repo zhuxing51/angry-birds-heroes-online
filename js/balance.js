@@ -117,6 +117,8 @@
       document.querySelectorAll("[data-balance-link], [data-home-balance-history]").forEach((item) => {
         item.hidden = true;
       });
+      const footer = document.querySelector(".home-footer");
+      if (footer) footer.hidden = true;
       return;
     }
     const link = document.querySelector("[data-balance-link]");
