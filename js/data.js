@@ -1121,13 +1121,13 @@
         "海狗·黑\n彻底粉碎：1×3/2，每损失1❤，↓0/1\n蓄力：1×7/2，每损失1❤，↓0/2\n结伙：目标攻击(黑)会追击(2)\n怒：[结伙]目标会追击[黑]且[2]",
       attack: {
         name: "彻底粉碎",
-        desc: "1×3/2；每损失 1 点生命，攻击 -0/1（最低降至 0）。",
+      desc: "1×3/2；每损失 1 点生命，追加值 -1（最低为 0，不降低基础伤害）。",
         targetSteps: ["enemy"],
         execute: [{ type: "attack", target: "t0", hits: 1, profile: [3, 2], perMissingHpBonus: -1 }]
       },
       charge: {
         name: "彻底粉碎·蓄力",
-        desc: "1×7/2；每损失 1 点生命，攻击 -0/2（最低降至 0）。",
+      desc: "1×7/2；每损失 1 点生命，追加值 -2（最低为 0，不降低基础伤害）。",
         targetSteps: ["enemy"],
         execute: [{ type: "attack", target: "t0", hits: 1, profile: [7, 2], perMissingHpBonus: -2 }]
       },

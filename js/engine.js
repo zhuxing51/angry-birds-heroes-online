@@ -1392,7 +1392,14 @@
     let raw = normalizeProfile(rawProfile);
     if (step.profileIfDebuffed && hasDebuff(target)) raw = normalizeProfile(step.profileIfDebuffed);
     if (step.profileIfControlled && isControlled(target)) raw = normalizeProfile(step.profileIfControlled);
-    if (step.perMissingHpBonus) raw.bonus += (actor.maxHp - actor.hp) * step.perMissingHpBonus;
+    if (step.perMissingHpBonus) {
+      const missingHp = Math.max(0, actor.maxHp - actor.hp);
+      const bonusDelta = missingHp * step.perMissingHpBonus;
+      // 损血带来的负追加值最多把追加值扣到 0，不能借位降低基础伤害（例如 3/2 损 3 血是 3/0，不是 2/5）。
+      raw.bonus = step.perMissingHpBonus < 0
+        ? Math.max(0, raw.bonus + bonusDelta)
+        : raw.bonus + bonusDelta;
+    }
     if (step.perRage) raw.bonus += Math.floor(state.rage[actor.side] / step.perRage.every) * step.perRage.bonus;
     return modifyAttackProfile(raw, actor, { factor: ctx.factor });
   }

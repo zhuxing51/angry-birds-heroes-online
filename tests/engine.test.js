@@ -2372,5 +2372,36 @@ test("AI 自对弈：随机阵容也能在 160 步内正常结束，行动均通
   }
 });
 
+test("海狗损血的攻击减益只扣追加值，最低为0，不借位降低基础伤害", () => {
+  const teams = [
+    { birdId: "black", classId: "black_seadog" },
+    { birdId: "red", classId: "red_knight" },
+    { birdId: "white", classId: "white_priest" }
+  ];
+  const cases = [
+    { lost: 0, charged: false, expected: [3, 2] },
+    { lost: 1, charged: false, expected: [3, 1] },
+    { lost: 2, charged: false, expected: [3, 0] },
+    { lost: 3, charged: false, expected: [3, 0] },
+    { lost: 8, charged: false, expected: [3, 0] },
+    { lost: 0, charged: true, expected: [7, 2] },
+    { lost: 1, charged: true, expected: [7, 0] },
+    { lost: 3, charged: true, expected: [7, 0] }
+  ];
+  for (const entry of cases) {
+    const state = game(teams, teams);
+    setActive(state, 0, 3);
+    const seaDog = state.units[0];
+    seaDog.hp = seaDog.maxHp - entry.lost;
+    seaDog.charged = entry.charged;
+    action(state, seaDog, "attack", [state.units[3].id], dice(6));
+    const roll = state.events.find((event) => event.type === "roll" && event.rollKind === "attack");
+    assert.ok(roll, `missing attack roll for lost ${entry.lost}`);
+    assert.deepEqual([roll.base, roll.bonus], entry.expected, `lost ${entry.lost} / charged ${entry.charged}`);
+  }
+  assert.match(D.byId.black_seadog.attack.desc, /最低为 0，不降低基础伤害/);
+  assert.match(D.byId.black_seadog.charge.desc, /最低为 0，不降低基础伤害/);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;
